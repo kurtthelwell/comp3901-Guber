@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Guber — Sign in</title>
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: var(--sp-4);
+      background: var(--color-surface);
+    }
+
+    /* ── Auth shell card ── */
+    .auth-shell {
+      width: 100%;
+      max-width: 420px;
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* ── Brand header ── */
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--sp-8) var(--sp-6) var(--sp-6);
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .auth-logo-mark {
+      width: 64px;
+      height: 64px;
+      background: var(--color-primary-light);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--sp-4);
+    }
+    .auth-logo-mark svg {
+      width: 36px;
+      height: 36px;
+      stroke: var(--color-primary);
+    }
+    .auth-brand-name {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--color-text);
+      margin-bottom: 4px;
+    }
+    .auth-brand-name em {
+      color: var(--color-text);
+      font-style: normal;
+    }
+    .auth-tagline {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      text-align: center;
+      max-width: 280px;
+      line-height: 1.4;
+    }
+
+    /* ── Tabs ── */
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--color-border);
+      background: #FFFFFF;
+    }
+    .auth-tab {
+      flex: 1;
+      height: 48px;
+      background: none;
+      border: none;
+      font-size: var(--text-base);
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color var(--transition), border-color var(--transition);
+      font-family: var(--font-sans);
+    }
+    .auth-tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    /* ── Form body ── */
+    .auth-form { padding: var(--sp-6); }
+    .auth-form .form-group { margin-bottom: var(--sp-4); }
+
+    /* ── Divider ── */
+    .divider-label {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      margin: var(--sp-5) 0;
+      font-size: var(--text-xs);
+      color: var(--color-text-tertiary);
+      font-weight: 500;
+    }
+    .divider-label::before,
+    .divider-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--color-border);
+    }
+
+    /* ── Role selector ── */
+    .role-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-2);
+    }
+    .role-option { display: none; }
+    .role-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: var(--sp-3) var(--sp-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      text-align: center;
+      transition: all var(--transition);
+      background: var(--color-surface);
+    }
+    .role-label svg { width: 22px; height: 22px; stroke-width: 1.75; }
+    .role-option:checked + .role-label {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    /* ── GPS row ── */
+    .gps-row { display: flex; align-items: center; gap: var(--sp-2); }
+    .gps-row .form-input { flex: 1; }
+    #gpsStatus {
+      font-size: var(--text-xs);
+      color: var(--color-text-tertiary);
+      min-width: 90px;
+      text-align: right;
+      font-weight: 500;
+    }
+    #gpsStatus.ok { color: var(--color-primary); }
+
+    /* ── Toast spacing ── */
+    #loginToast, #regToast { margin-bottom: var(--sp-4); }
+
+    /* ── Demo access panel ── */
+    .demo-panel {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4);
+      background: var(--color-surface);
+      margin-bottom: var(--sp-5);
+    }
+    .demo-label {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--color-text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: var(--sp-3);
+    }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-2);
+    }
+    .demo-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: var(--sp-3) var(--sp-2);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius);
+      background: #fff;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all .15s;
+      text-align: center;
+    }
+    .demo-btn:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .demo-btn svg { width: 20px; height: 20px; stroke-width: 1.75; color: var(--color-primary); }
+    .demo-btn-role { font-size: var(--text-xs); font-weight: 700; color: var(--color-text); }
+    .demo-btn-email { font-size: 9px; color: var(--color-text-tertiary); font-family: monospace; }
+
+    /* ── Bottom helper link ── */
+    .auth-switch {
+      text-align: center;
+      margin-top: var(--sp-4);
+    }
+    .auth-switch button {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: color var(--transition);
+    }
+    .auth-switch button:hover { color: var(--color-primary); }
+
+    /* ── Password field wrapper (for eye toggle later if needed) ── */
+    .input-suffix-wrap {
+      position: relative;
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-shell">
+
+  <!-- Brand header -->
+  <div class="auth-brand">
+    <div class="auth-logo-mark">
+      <!-- Lucide trash-2 icon representing waste management -->
+      <svg class="icon icon-2xl" aria-hidden="true"><use href="/icons/sprite.svg#trash"/></svg>
+    </div>
+    <div class="auth-brand-name">Guber</div>
+    <p class="auth-tagline">The Future of Waste Management, Powered by AI.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="auth-tabs">
+    <button class="auth-tab active" onclick="showTab('login')">Sign in</button>
+    <button class="auth-tab"        onclick="showTab('register')">Create account</button>
+  </div>
+
+  <!-- ─── LOGIN FORM ─── -->
+  <div id="loginForm" class="auth-form">
+
+    <div id="loginToast" class="toast toast-error hidden"></div>
+
+    <!-- Demo quick-access -->
+    <div class="demo-panel">
+      <div class="demo-label">Demo quick access</div>
+      <div class="demo-grid">
+        <button class="demo-btn" onclick="quickLogin('admin@gcms.dev','Admin123!')">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#lock"/></svg>
+          <span class="demo-btn-role">Admin</span>
+          <span class="demo-btn-email">admin@gcms.dev</span>
+        </button>
+        <button class="demo-btn" onclick="quickLogin('driver@gcms.dev','Driver123!')">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+          <span class="demo-btn-role">Driver</span>
+          <span class="demo-btn-email">driver@gcms.dev</span>
+        </button>
+        <button class="demo-btn" onclick="quickLogin('resident@gcms.dev','Resident123!')">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#user"/></svg>
+          <span class="demo-btn-role">Resident</span>
+          <span class="demo-btn-email">resident@gcms.dev</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="loginEmail">Email address</label>
+      <input id="loginEmail" type="email" class="form-input" placeholder="you@example.com" autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" class="form-input" placeholder="Enter your password" autocomplete="current-password">
+    </div>
+
+    <button id="loginBtn" class="btn btn-primary btn-full" style="font-weight:600;font-size:var(--text-base)" onclick="handleLogin()">
+      Sign in
+    </button>
+
+    <div class="divider-label">or continue with</div>
+
+    <!-- Google Sign-In (real GSI button) -->
+    <div id="googleBtn" style="display:flex;justify-content:center;margin-bottom:var(--sp-3);"></div>
+
+    <div class="auth-switch">
+      <button onclick="showTab('register')">Don't have an account? <strong>Create one</strong></button>
+    </div>
+  </div>
+
+  <!-- ─── REGISTER FORM ─── -->
+  <div id="registerForm" class="auth-form hidden">
+
+    <div id="regToast" class="toast toast-error hidden"></div>
+
+    <!-- Role selector -->
+    <div class="form-group">
+      <label class="form-label">I am a…</label>
+      <div class="role-selector">
+        <input type="radio" name="role" id="roleResident" value="resident" class="role-option" checked>
+        <label class="role-label" for="roleResident">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#user"/></svg>
+          Resident
+        </label>
+
+        <input type="radio" name="role" id="roleDriver" value="driver" class="role-option">
+        <label class="role-label" for="roleDriver">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+          Driver
+        </label>
+
+        <input type="radio" name="role" id="roleAdmin" value="admin" class="role-option">
+        <label class="role-label" for="roleAdmin">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#lock"/></svg>
+          Admin
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="regName">Full name</label>
+      <input id="regName" type="text" class="form-input" placeholder="Your full name" autocomplete="name">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="regEmail">Email address</label>
+      <input id="regEmail" type="email" class="form-input" placeholder="you@example.com" autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="regPassword">Password</label>
+      <input id="regPassword" type="password" class="form-input" placeholder="At least 8 characters" autocomplete="new-password">
+    </div>
+
+    <!-- GPS location capture (optional) -->
+    <div class="form-group">
+      <label class="form-label">Home location <span style="font-weight:400;color:var(--color-text-tertiary)">(optional — for pickup scheduling)</span></label>
+      <div class="gps-row">
+        <input id="regLocation" type="text" class="form-input" placeholder="Auto-detect or skip" readonly>
+        <span id="gpsStatus">Not set</span>
+      </div>
+      <button class="btn btn-ghost btn-sm mt-2 gap-2" onclick="captureGPS()" type="button">
+        <svg class="icon" style="width:16px;height:16px" aria-hidden="true"><use href="/icons/sprite.svg#crosshair"/></svg>
+        Detect my location
+      </button>
+    </div>
+
+    <button id="regBtn" class="btn btn-primary btn-full" style="font-weight:600;font-size:var(--text-base)" onclick="handleRegister()">
+      Create account
+    </button>
+
+    <div class="auth-switch">
+      <button onclick="showTab('login')">Already have an account? <strong>Sign in</strong></button>
+    </div>
+  </div>
+
+</div><!-- /.auth-shell -->
+
+<script>
+  // ── SVG icon helper — references /icons/sprite.svg ──────────────────────
+  function icon(name, size) {
+    const sz = size ? ` style="width:${size}px;height:${size}px"` : '';
+    return `<svg class="icon"${sz} aria-hidden="true"><use href="/icons/sprite.svg#${name}"/></svg>`;
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function showTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach((t, i) =>
+      t.classList.toggle('active', (i === 0) === (tab === 'login')));
+    document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+    document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+  }
+
+  // ── Quick demo login ───────────────────────────────────────────────────────
+  function quickLogin(email, password) {
+    document.getElementById('loginEmail').value    = email;
+    document.getElementById('loginPassword').value = password;
+    handleLogin();
+  }
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+  async function handleLogin() {
+    const email    = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const toast    = document.getElementById('loginToast');
+    const btn      = document.getElementById('loginBtn');
+
+    toast.classList.add('hidden');
+    if (!email || !password) { showError(toast, 'Email and password are required.'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(toast, data.error || 'Sign in failed.'); return; }
+
+      localStorage.setItem('guber_token', data.token);
+      localStorage.setItem('guber_user',  JSON.stringify({ user_id: data.user_id, name: data.name, role: data.role }));
+
+      const dest = { resident: 'resident/app.html', admin: 'admin/app.html', driver: 'driver/app.html' };
+      window.location.href = dest[data.role] ?? 'resident/app.html';
+    } catch(e) {
+      showError(toast, 'Network error — check your connection.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+    }
+  }
+
+  // ── Register ───────────────────────────────────────────────────────────────
+  async function handleRegister() {
+    const toast     = document.getElementById('regToast');
+    const btn       = document.getElementById('regBtn');
+    const full_name = document.getElementById('regName').value.trim();
+    const email     = document.getElementById('regEmail').value.trim();
+    const password  = document.getElementById('regPassword').value;
+    const role      = document.querySelector('input[name="role"]:checked')?.value || 'resident';
+    const locInput  = document.getElementById('regLocation');
+    const lat       = locInput.dataset.lat ? parseFloat(locInput.dataset.lat) : undefined;
+    const lng       = locInput.dataset.lng ? parseFloat(locInput.dataset.lng) : undefined;
+
+    toast.classList.add('hidden');
+    if (!full_name || !email || !password) {
+      showError(toast, 'Name, email and password are required.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name, email, password, role, latitude: lat, longitude: lng }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(toast, data.error || 'Registration failed.'); return; }
+
+      localStorage.setItem('guber_token', data.token);
+      localStorage.setItem('guber_user',  JSON.stringify({ user_id: data.user_id, name: data.name, role: data.role }));
+
+      const dest = { resident: 'resident/app.html', admin: 'admin/app.html', driver: 'driver/app.html' };
+      window.location.href = dest[data.role] ?? 'resident/app.html';
+    } catch(e) {
+      showError(toast, 'Network error — check your connection.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create account';
+    }
+  }
+
+  // ── GPS capture ────────────────────────────────────────────────────────────
+  function captureGPS() {
+    const status = document.getElementById('gpsStatus');
+    const input  = document.getElementById('regLocation');
+    status.textContent = 'Detecting…';
+    status.classList.remove('ok');
+
+    if (!navigator.geolocation) {
+      status.textContent = 'Not supported';
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        input.dataset.lat = lat;
+        input.dataset.lng = lng;
+        status.textContent = 'Captured';
+        status.classList.add('ok');
+      },
+      err => {
+        status.textContent = 'Permission denied';
+        console.warn('Geolocation error:', err.message);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  // ── Helper ─────────────────────────────────────────────────────────────────
+  function showError(el, msg) {
+    el.className = 'toast toast-error';
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  // ── Auto-redirect if already logged in ────────────────────────────────────
+  (function() {
+    const user = JSON.parse(localStorage.getItem('guber_user') || 'null');
+    if (user?.role) {
+      const dest = { resident: 'resident/app.html', admin: 'admin/app.html', driver: 'driver/app.html' };
+      window.location.href = dest[user.role] ?? 'resident/app.html';
+    }
+  })();
+
+  // Enter key on login
+  document.addEventListener('DOMContentLoaded', () => {
+    ['loginEmail','loginPassword'].forEach(id => {
+      document.getElementById(id)?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleLogin();
+      });
+    });
+  });
+
+  // ── Google Sign-In ─────────────────────────────────────────────────────────
+  async function handleGoogleCredentialResponse(response) {
+    const toast = document.getElementById('loginToast');
+    toast.classList.add('hidden');
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: response.credential }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(toast, data.error || 'Google sign-in failed.'); return; }
+
+      localStorage.setItem('guber_token', data.token);
+      localStorage.setItem('guber_user', JSON.stringify({ user_id: data.user_id, name: data.name, role: data.role }));
+
+      const dest = { resident: 'resident/app.html', admin: 'admin/app.html', driver: 'driver/app.html' };
+      window.location.href = dest[data.role] ?? 'resident/app.html';
+    } catch(e) {
+      showError(toast, 'Network error — check your connection.');
+    }
+  }
+
+  window.addEventListener('load', () => {
+    if (typeof google === 'undefined') return;
+    google.accounts.id.initialize({
+      client_id: '162800272312-l1312529427qhlhq7crtqslet0i5r5ra.apps.googleusercontent.com',
+      callback: handleGoogleCredentialResponse,
+    });
+    google.accounts.id.renderButton(
+      document.getElementById('googleBtn'),
+      { theme: 'outline', size: 'large', width: 335, text: 'continue_with' }
+    );
+  });
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>

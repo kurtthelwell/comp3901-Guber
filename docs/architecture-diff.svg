@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900"
+     style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0,8 3,0 6" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="900" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="600" y="30" text-anchor="middle" font-size="20" font-weight="600" fill="#111827">Architecture diff — original capstone design vs. current implementation</text>
+  <text x="600" y="50" text-anchor="middle" font-size="12" fill="#6B7280">Comparing initial commit baseline with current codebase  ·  Guber waste collection</text>
+
+  <!-- Legend -->
+  <rect x="200" y="62" width="800" height="36" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <!-- Green swatch -->
+  <rect x="224" y="72" width="14" height="14" rx="3" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="244" y="83" font-size="11" fill="#111827">New component  (not in original)</text>
+  <!-- Amber swatch -->
+  <rect x="440" y="72" width="14" height="14" rx="3" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="460" y="83" font-size="11" fill="#111827">Significantly changed  (renamed, expanded, or re-platformed)</text>
+  <!-- Gray swatch -->
+  <rect x="760" y="72" width="14" height="14" rx="3" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <text x="780" y="83" font-size="11" fill="#111827">Unchanged</text>
+
+  <!-- ══════════════════════════════════ CLIENT TIER ══════════════════════════════════ -->
+  <rect x="40" y="110" width="1120" height="126" rx="10" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="60" y="130" font-size="9" font-weight="600" fill="#6B7280" letter-spacing="1.5">CLIENT TIER</text>
+
+  <!-- Resident mobile — UNCHANGED -->
+  <rect x="96" y="136" width="300" height="80" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <rect x="96" y="136" width="88" height="18" rx="3" fill="#E5E7EB"/>
+  <text x="140" y="149" text-anchor="middle" font-size="9" font-weight="600" fill="#6B7280">UNCHANGED</text>
+  <text x="246" y="170" text-anchor="middle" font-size="13" font-weight="500" fill="#374151">Resident mobile app</text>
+  <text x="246" y="188" text-anchor="middle" font-size="10.5" fill="#9CA3AF">In original design · scope stable</text>
+  <text x="246" y="205" text-anchor="middle" font-size="10.5" fill="#9CA3AF">375 px · iOS · Android</text>
+
+  <!-- Admin web — UNCHANGED -->
+  <rect x="450" y="136" width="300" height="80" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <rect x="450" y="136" width="88" height="18" rx="3" fill="#E5E7EB"/>
+  <text x="494" y="149" text-anchor="middle" font-size="9" font-weight="600" fill="#6B7280">UNCHANGED</text>
+  <text x="600" y="170" text-anchor="middle" font-size="13" font-weight="500" fill="#374151">Admin web dashboard</text>
+  <text x="600" y="188" text-anchor="middle" font-size="10.5" fill="#9CA3AF">In original design · scope stable</text>
+  <text x="600" y="205" text-anchor="middle" font-size="10.5" fill="#9CA3AF">1280 px · browser</text>
+
+  <!-- Driver mobile — AMBER: existed as user role but no screens defined -->
+  <rect x="804" y="136" width="300" height="80" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <rect x="804" y="136" width="72" height="18" rx="3" fill="#FEF3C7"/>
+  <text x="840" y="149" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">CHANGED</text>
+  <text x="954" y="170" text-anchor="middle" font-size="13" font-weight="500" fill="#374151">Driver mobile app</text>
+  <text x="954" y="188" text-anchor="middle" font-size="10.5" fill="#9CA3AF">Driver role existed in schema</text>
+  <text x="954" y="205" text-anchor="middle" font-size="10.5" fill="#B45309">Full UI screens added in current impl.</text>
+
+  <!-- Connector -->
+  <line x1="246" y1="216" x2="246" y2="284" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="600" y1="216" x2="600" y2="284" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="954" y1="216" x2="954" y2="284" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="494" y="242" width="212" height="18" rx="4" fill="#F3F4F6"/>
+  <text x="600" y="255" text-anchor="middle" font-size="10" fill="#6B7280">HTTPS · REST · JSON</text>
+
+  <!-- ══════════════════════════════════ API TIER ══════════════════════════════════ -->
+  <rect x="40" y="286" width="1120" height="400" rx="10" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="60" y="306" font-size="9" font-weight="600" fill="#6B7280" letter-spacing="1.5">API TIER</text>
+  <text x="600" y="326" text-anchor="middle" font-size="13" font-weight="500" fill="#374151">Flask application server</text>
+
+  <!-- Row 1: JWT auth — UNCHANGED -->
+  <rect x="60" y="334" width="282" height="108" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <rect x="60" y="334" width="88" height="18" rx="3" fill="#E5E7EB"/>
+  <text x="104" y="347" text-anchor="middle" font-size="9" font-weight="600" fill="#6B7280">UNCHANGED</text>
+  <text x="201" y="368" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">JWT auth layer</text>
+  <text x="201" y="386" text-anchor="middle" font-size="10.5" fill="#374151">@auth_required · @admin_required</text>
+  <text x="201" y="402" text-anchor="middle" font-size="10.5" fill="#374151">Core logic stable since initial commit</text>
+  <text x="201" y="418" text-anchor="middle" font-size="10.5" fill="#374151">Roles: resident · admin · driver</text>
+  <text x="201" y="434" text-anchor="middle" font-size="10" fill="#9CA3AF">auth.py  ·  no structural changes</text>
+
+  <!-- Row 1: Route handlers — AMBER -->
+  <rect x="362" y="334" width="456" height="108" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <rect x="362" y="334" width="72" height="18" rx="3" fill="#FEF3C7"/>
+  <text x="398" y="347" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">CHANGED</text>
+  <text x="590" y="368" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Route handlers  (expanded)</text>
+  <text x="590" y="386" text-anchor="middle" font-size="10.5" fill="#374151">Original: /auth/login · /request-pickup · /schedule · /notifications</text>
+  <text x="590" y="402" text-anchor="middle" font-size="10.5" fill="#B45309">Added: /api/bin-scan · /api/admin/waste-categories</text>
+  <text x="590" y="418" text-anchor="middle" font-size="10.5" fill="#B45309">Added: /api/reports/collection-frequency · /api/reports/clearance-time</text>
+  <text x="590" y="434" text-anchor="middle" font-size="10" fill="#9CA3AF">routes.py  ·  13 endpoints → 19 endpoints currently</text>
+
+  <!-- Row 1: DB pool — UNCHANGED -->
+  <rect x="838" y="334" width="282" height="108" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <rect x="838" y="334" width="88" height="18" rx="3" fill="#E5E7EB"/>
+  <text x="882" y="347" text-anchor="middle" font-size="9" font-weight="600" fill="#6B7280">UNCHANGED</text>
+  <text x="979" y="368" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">DB connection pool</text>
+  <text x="979" y="386" text-anchor="middle" font-size="10.5" fill="#374151">mysql-connector-python</text>
+  <text x="979" y="402" text-anchor="middle" font-size="10.5" fill="#374151">Context-managed cursors</text>
+  <text x="979" y="418" text-anchor="middle" font-size="10.5" fill="#374151">Auto-rollback on exception</text>
+  <text x="979" y="434" text-anchor="middle" font-size="10" fill="#9CA3AF">database.py  ·  no changes</text>
+
+  <!-- Row 2: Scheduling engine — AMBER (enhanced) -->
+  <rect x="60" y="460" width="360" height="210" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <rect x="60" y="460" width="72" height="18" rx="3" fill="#FEF3C7"/>
+  <text x="96" y="473" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">CHANGED</text>
+  <text x="240" y="496" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Scheduling engine</text>
+  <text x="240" y="515" text-anchor="middle" font-size="10.5" fill="#374151">Original: zone-based default routes only</text>
+  <text x="240" y="531" text-anchor="middle" font-size="10.5" fill="#B45309">Added: priority queue (max-heap · heapq)</text>
+  <text x="240" y="547" text-anchor="middle" font-size="10.5" fill="#B45309">Added: Haversine nearest-truck routing</text>
+  <text x="240" y="563" text-anchor="middle" font-size="10.5" fill="#B45309">Added: community threshold triggering</text>
+  <text x="240" y="579" text-anchor="middle" font-size="10.5" fill="#B45309">Added: check_and_schedule_community()</text>
+  <text x="240" y="595" text-anchor="middle" font-size="10.5" fill="#374151">Commit: "Added First Implementation of</text>
+  <text x="240" y="611" text-anchor="middle" font-size="10.5" fill="#374151">Routing &amp; Scheduling Algorithms"</text>
+  <text x="240" y="655" text-anchor="middle" font-size="10" fill="#9CA3AF">scheduler.py</text>
+
+  <!-- Row 2: Bin classifier — GREEN (new) -->
+  <rect x="440" y="460" width="340" height="210" rx="8" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.5"/>
+  <rect x="440" y="460" width="42" height="18" rx="3" fill="#BBF7D0"/>
+  <text x="461" y="473" text-anchor="middle" font-size="9" font-weight="600" fill="#16A34A">NEW</text>
+  <text x="610" y="496" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Bin classifier</text>
+  <text x="610" y="515" text-anchor="middle" font-size="10.5" fill="#374151">Not in original design</text>
+  <text x="610" y="531" text-anchor="middle" font-size="10.5" fill="#166534">MobileNetV2  (ImageNet pretrained)</text>
+  <text x="610" y="547" text-anchor="middle" font-size="10.5" fill="#166534">3-class CNN: not_full · full · overflowing</text>
+  <text x="610" y="563" text-anchor="middle" font-size="10.5" fill="#166534">Fill level 0–100 % + confidence score</text>
+  <text x="610" y="579" text-anchor="middle" font-size="10.5" fill="#166534">Two-phase fine-tuning training</text>
+  <text x="610" y="595" text-anchor="middle" font-size="10.5" fill="#166534">DB trigger as data-integrity safety net</text>
+  <text x="610" y="611" text-anchor="middle" font-size="10.5" fill="#374151">Commit: "Added AI fill analysis model"</text>
+  <text x="610" y="655" text-anchor="middle" font-size="10" fill="#9CA3AF">model/  (bin_classifier.py · train.py · predict.py)</text>
+
+  <!-- Row 2: Notification service — UNCHANGED -->
+  <rect x="800" y="460" width="320" height="210" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5"/>
+  <rect x="800" y="460" width="88" height="18" rx="3" fill="#E5E7EB"/>
+  <text x="844" y="473" text-anchor="middle" font-size="9" font-weight="600" fill="#6B7280">UNCHANGED</text>
+  <text x="960" y="496" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Notification service</text>
+  <text x="960" y="515" text-anchor="middle" font-size="10.5" fill="#374151">Core design stable</text>
+  <text x="960" y="531" text-anchor="middle" font-size="10.5" fill="#374151">truck_dispatched  alerts</text>
+  <text x="960" y="547" text-anchor="middle" font-size="10.5" fill="#374151">Pickup confirmation</text>
+  <text x="960" y="563" text-anchor="middle" font-size="10.5" fill="#374151">Bin scan result  (new type, minor)</text>
+  <text x="960" y="579" text-anchor="middle" font-size="10.5" fill="#374151">In-app + FCM ready</text>
+  <text x="960" y="595" text-anchor="middle" font-size="10.5" fill="#374151">5 types defined in schema</text>
+  <text x="960" y="655" text-anchor="middle" font-size="10" fill="#9CA3AF">embedded in scheduler.py + routes.py</text>
+
+  <!-- Connector: api → data -->
+  <line x1="600" y1="686" x2="600" y2="734" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="490" y="704" width="220" height="18" rx="4" fill="#F3F4F6"/>
+  <text x="600" y="717" text-anchor="middle" font-size="10" fill="#6B7280">mysql-connector-python</text>
+
+  <!-- ══════════════════════════════════ DATA TIER ══════════════════════════════════ -->
+  <rect x="40" y="736" width="1120" height="148" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1"/>
+  <text x="60" y="756" font-size="9" font-weight="600" fill="#D97706" letter-spacing="1.5">DATA TIER  —  CHANGED</text>
+
+  <rect x="90" y="762" width="1020" height="112" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+  <rect x="90" y="762" width="72" height="18" rx="3" fill="#FEF3C7"/>
+  <text x="126" y="775" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">CHANGED</text>
+  <text x="600" y="796" text-anchor="middle" font-size="13" font-weight="500" fill="#111827">MySQL 8  —  garbage_collection_db</text>
+  <text x="600" y="816" text-anchor="middle" font-size="10.5" fill="#374151">Original tables: users · addresses · trucks · zones · zone_schedule · pickup_requests · routes · route_stops · notifications · bin_scans</text>
+  <text x="600" y="834" text-anchor="middle" font-size="10.5" fill="#B45309">Added table: waste_categories  (admin-managed waste type catalog)</text>
+  <text x="600" y="852" text-anchor="middle" font-size="10" fill="#9CA3AF">DB trigger + indexes unchanged  ·  Schema additive-only — no destructive migrations</text>
+
+</svg>

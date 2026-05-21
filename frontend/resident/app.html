@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Guber — Resident</title>
+  <link rel="stylesheet" href="../css/design-system.css?v=620700">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100dvh;
+      background: var(--color-surface);
+      padding: 0;
+    }
+    .mobile-shell { position: relative; background: var(--color-bg); }
+
+    /* ── Hero next-pickup card ── */
+    .next-pickup-card {
+      background: var(--color-primary);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: var(--sp-5);
+      margin-bottom: var(--sp-4);
+    }
+    .next-pickup-card .label {
+      font-size: var(--text-xs);
+      opacity: .85;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      font-weight: 600;
+    }
+    .next-pickup-card .date  { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; }
+    .next-pickup-card .zone  { font-size: var(--text-sm); opacity: .85; margin-top: 4px; }
+    .next-pickup-card .pill  {
+      display: inline-block;
+      margin-top: var(--sp-3);
+      background: rgba(255,255,255,.22);
+      border-radius: var(--radius-full);
+      padding: 3px 12px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    /* ── Quick actions 2×2 ── */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-5);
+    }
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--sp-3);
+      padding: var(--sp-4);
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: background var(--transition), box-shadow var(--transition);
+      text-align: left;
+    }
+    .quick-action:hover { background: var(--color-surface); box-shadow: none; }
+    .quick-action .qa-icon {
+      width: 40px; height: 40px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+    .quick-action .qa-icon svg { width: 20px; height: 20px; stroke-width: 1.75; }
+    .quick-action .qa-label { font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+    .quick-action .qa-sub   { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 1px; }
+
+    /* ── AI scan banner ── */
+    .scan-banner {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-5);
+      background: var(--color-primary-light);
+      border: 1px solid rgba(0,200,83,.25);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--sp-5);
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .scan-banner:hover { background: #D0F5E1; }
+    .scan-banner-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .scan-banner-icon svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 1.75; }
+    .scan-banner-text .title { font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+    .scan-banner-text .sub   { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 2px; }
+    .scan-banner-arrow { margin-left: auto; color: var(--color-primary); flex-shrink: 0; }
+    .scan-banner-arrow svg { width: 18px; height: 18px; stroke-width: 2; }
+
+    /* ── Week collection list ── */
+    .week-collection .week-day {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      padding: var(--sp-3) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .week-collection .week-day:last-child { border-bottom: none; }
+    .day-circle {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-surface);
+      flex-shrink: 0;
+    }
+    .day-circle .day  { font-size: 9px; color: var(--color-text-tertiary); text-transform: uppercase; font-weight: 600; letter-spacing: .5px; }
+    .day-circle .num  { font-size: 16px; font-weight: 700; color: var(--color-text); line-height: 1; }
+    .day-circle.today { background: var(--color-primary); }
+    .day-circle.today .day, .day-circle.today .num { color: #fff; }
+
+    /* ── Notifications ── */
+    .notif-item {
+      display: flex;
+      gap: var(--sp-3);
+      padding: var(--sp-4) var(--sp-5);
+      border-bottom: 1px solid var(--color-border);
+      background: #FFFFFF;
+    }
+    .notif-item.unread { background: var(--color-primary-light); }
+    .notif-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-surface);
+    }
+    .notif-icon svg { width: 18px; height: 18px; stroke-width: 1.75; }
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-title { font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+    .notif-msg   { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 2px; line-height: 1.4; }
+    .notif-time  { font-size: var(--text-xs); color: var(--color-text-tertiary); margin-top: 4px; }
+    .unread-dot  { width: 8px; height: 8px; background: var(--color-primary); border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+
+    /* ── Request form ── */
+    .waste-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin-bottom: var(--sp-4); }
+    .waste-type-option { display: none; }
+    .waste-type-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: var(--sp-3) var(--sp-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      text-align: center;
+      transition: all var(--transition);
+      background: var(--color-surface);
+    }
+    .waste-type-label svg { width: 24px; height: 24px; stroke-width: 1.75; }
+    .waste-type-option:checked + .waste-type-label {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    /* ── Address selector card ── */
+    .address-option {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      padding: var(--sp-3) var(--sp-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      margin-bottom: var(--sp-2);
+      cursor: pointer;
+      background: #FFFFFF;
+      transition: border-color var(--transition), background var(--transition);
+    }
+    .address-option:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .address-option.selected { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .address-option svg { width: 18px; height: 18px; stroke: var(--color-text-secondary); stroke-width: 1.75; flex-shrink: 0; }
+    .address-option .addr-text { flex: 1; font-size: var(--text-sm); font-weight: 500; color: var(--color-text); }
+
+    /* ── Bin scan result ── */
+
+    /* ── Section title ── */
+    .section-label {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--color-text-secondary);
+      margin-bottom: var(--sp-3);
+    }
+
+    /* ── Truck tracking map ── */
+    #truckMap { width: 100%; height: 300px; z-index: 0; }
+    .track-info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--sp-3) var(--sp-5);
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      font-size: var(--text-xs);
+    }
+    .track-distance {
+      font-size: var(--text-base);
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    /* ── Address autocomplete ── */
+    .addr-search-wrap { position: relative; margin-bottom: var(--sp-3); }
+    .addr-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      z-index: 50;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .addr-suggestion {
+      padding: var(--sp-3) var(--sp-4);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      border-bottom: 1px solid var(--color-border);
+      line-height: 1.4;
+    }
+    .addr-suggestion:last-child { border-bottom: none; }
+    .addr-suggestion:hover { background: var(--color-primary-light); }
+    .addr-suggestion-main { font-weight: 600; color: var(--color-text); }
+    .addr-suggestion-sub  { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 1px; }
+  </style>
+</head>
+<body>
+<div class="mobile-shell">
+
+  <!-- ═══════════════════════ SCREEN: HOME ═══════════════════════ -->
+  <div id="screen-home" class="screen active">
+    <div class="screen-header" style="justify-content:space-between">
+      <div>
+        <div class="title" id="homeGreeting">Good morning</div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-secondary);font-weight:500" id="homeUser"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--sp-2)">
+        <button class="icon-btn" onclick="navigate('screen-notifications')" style="position:relative" aria-label="Notifications">
+          <svg class="icon" style="width:22px;height:22px" aria-hidden="true"><use href="/icons/sprite.svg#bell"/></svg>
+          <span id="unreadDot" style="position:absolute;top:8px;right:8px;width:8px;height:8px;background:var(--color-primary);border-radius:50%;border:2px solid #fff;display:none"></span>
+        </button>
+        <button class="icon-btn" onclick="logout()" aria-label="Sign out" title="Sign out">
+          <svg class="icon" style="width:22px;height:22px" aria-hidden="true"><use href="/icons/sprite.svg#log-out"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="screen-content">
+      <!-- Loading -->
+      <div id="homeLoading" style="display:flex;justify-content:center;padding:var(--sp-12)">
+        <span class="spinner" style="width:32px;height:32px;border-width:3px"></span>
+      </div>
+
+      <!-- No address — shown when resident has not set a home address yet -->
+      <div id="noAddressPrompt" class="hidden">
+        <div style="background:#fff;border:2px solid var(--color-primary);border-radius:var(--radius-lg);padding:var(--sp-6);margin-bottom:var(--sp-4)">
+          <div style="font-size:var(--text-lg);font-weight:800;color:var(--color-text);margin-bottom:var(--sp-2)">Welcome to Guber</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-secondary);margin-bottom:var(--sp-5);line-height:1.6">
+            Before you can request a pickup or scan your bin, we need to know your collection address. This is where NSWMA will collect your waste.
+          </div>
+          <div class="addr-search-wrap" style="margin-bottom:var(--sp-3)">
+            <input id="setupAddrInput" type="text" class="form-input"
+              placeholder="Start typing your street address…"
+              autocomplete="off"
+              oninput="onSetupAddrInput(this.value)"
+              onblur="setTimeout(()=>closeSetupDropdown(),200)">
+            <div id="setupAddrDropdown" class="addr-dropdown" style="display:none"></div>
+          </div>
+          <button class="btn btn-ghost btn-sm gap-2" type="button" onclick="useGPSForSetup()">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#crosshair"/></svg>
+            Detect my current location
+          </button>
+          <div id="setupStatus" style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:var(--sp-2)"></div>
+        </div>
+      </div>
+
+      <div id="homeData" class="hidden">
+        <!-- Next pickup -->
+        <div class="next-pickup-card" id="nextPickupCard">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div class="label">Next scheduled pickup</div>
+              <div class="date" id="nextPickupDate">Loading…</div>
+              <div class="zone" id="nextPickupZone"></div>
+              <span class="pill" id="nextPickupStatus"></span>
+            </div>
+            <button id="trackTruckBtn" onclick="trackMyTruck()" style="display:none;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:var(--radius);padding:8px 12px;font-size:var(--text-xs);font-weight:600;cursor:pointer;display:none;align-items:center;gap:6px;font-family:var(--font-sans)">
+              <svg class="icon" style="width:14px;height:14px" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+              Track truck
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick actions 2×2 -->
+        <div class="section-label">Quick actions</div>
+        <div class="quick-actions">
+          <div class="quick-action" onclick="navigate('screen-schedule')">
+            <div class="qa-icon">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar"/></svg>
+            </div>
+            <div>
+              <div class="qa-label">View Schedule</div>
+              <div class="qa-sub">Upcoming collections</div>
+            </div>
+          </div>
+
+          <div class="quick-action" onclick="navigate('screen-track')">
+            <div class="qa-icon" style="background:#E3F2FD;color:#1565C0">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+            </div>
+            <div>
+              <div class="qa-label">Track Truck</div>
+              <div class="qa-sub">Live location</div>
+            </div>
+          </div>
+
+          <div class="quick-action" onclick="navigate('screen-request')">
+            <div class="qa-icon" style="background:#FFF3E0;color:#E65100">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle"/></svg>
+            </div>
+            <div>
+              <div class="qa-label">Special Request</div>
+              <div class="qa-sub">Bulk · Hazardous · Recycling</div>
+            </div>
+          </div>
+
+          <div class="quick-action" onclick="navigate('screen-zones')">
+            <div class="qa-icon" style="background:#F3E5F5;color:#7B1FA2">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#map-zones"/></svg>
+            </div>
+            <div>
+              <div class="qa-label">View Zones</div>
+              <div class="qa-sub">Zone schedule info</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Bin Scan banner -->
+        <div class="scan-banner" onclick="navigate('screen-request')" role="button" tabindex="0">
+          <div class="scan-banner-icon">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+          </div>
+          <div class="scan-banner-text">
+            <div class="title">AI Bin Scan</div>
+            <div class="sub">Upload a photo for instant fill analysis</div>
+          </div>
+          <div class="scan-banner-arrow">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-right"/></svg>
+          </div>
+        </div>
+
+        <!-- This week's collection -->
+        <div class="section-label">This week</div>
+        <div class="card" style="padding: var(--sp-4)">
+          <div class="week-collection" id="weekCollection">
+            <div class="empty-state" style="padding:var(--sp-5)">
+              <p class="text-sm text-muted">No schedule data</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="navigate('screen-home')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#home"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="navigate('screen-schedule')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar"/></svg>
+        Schedule
+      </button>
+      <button class="nav-item" onclick="navigate('screen-request')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#plus-circle"/></svg>
+        Request
+      </button>
+      <button class="nav-item" onclick="navigate('screen-notifications')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bell"/></svg>
+        Alerts
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: SCHEDULE ═══════════════════════ -->
+  <div id="screen-schedule" class="screen">
+    <div class="screen-header">
+      <button class="icon-btn" onclick="navigate('screen-home')" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+      </button>
+      <span class="title">Collection schedule</span>
+    </div>
+    <div class="screen-content">
+      <div id="scheduleToast" class="toast toast-error hidden mb-4"></div>
+      <div id="scheduleList">
+        <div style="display:flex;justify-content:center;padding:var(--sp-10)">
+          <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#home-outline"/></svg>
+        Home
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-schedule')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar"/></svg>
+        Schedule
+      </button>
+      <button class="nav-item" onclick="navigate('screen-request')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#plus-circle"/></svg>
+        Request
+      </button>
+      <button class="nav-item" onclick="navigate('screen-notifications')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bell-simple"/></svg>
+        Alerts
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: REQUEST (General + Special) ═══════════════════════ -->
+  <div id="screen-request" class="screen">
+    <div class="screen-header">
+      <button class="icon-btn" onclick="navigate('screen-home')" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+      </button>
+      <span class="title">Pickup Request</span>
+    </div>
+    <div class="screen-content">
+      <div id="requestToast" class="toast toast-error hidden mb-4"></div>
+
+      <!-- ── SECTION 1: General Waste (bin scan) ─────────────────────────── -->
+      <div class="section-label">General Waste — AI Bin Scan</div>
+      <div class="card mb-5" style="padding:var(--sp-4)">
+        <div style="font-size:var(--text-sm);color:var(--color-text-secondary);margin-bottom:var(--sp-4);line-height:1.5">
+          Take a photo of your bin. The AI will analyse the fill level — if full or overflowing, a collection request is submitted automatically.
+        </div>
+
+        <!-- Collection address for this scan -->
+        <div class="form-group">
+          <label class="form-label">Collection address</label>
+          <select id="scanAddressSelect" class="form-select mb-2" onchange="onScanAddressChange(this)">
+            <option value="">Loading addresses…</option>
+          </select>
+          <button class="btn btn-ghost btn-sm gap-2" type="button" onclick="useMyLocationForAddress()">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#crosshair"/></svg>
+            Use my current location
+          </button>
+        </div>
+
+        <div class="form-group">
+          <div class="upload-area" onclick="document.getElementById('binPhoto').click()" id="uploadArea">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+            <p>Tap to photograph your bin</p>
+            <span>JPG, PNG or WEBP · max 10 MB · required</span>
+          </div>
+          <input type="file" id="binPhoto" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="onPhotoSelected(this)">
+        </div>
+
+        <div id="photoPreviewWrap" class="hidden mb-4">
+          <div style="position:relative">
+            <img id="photoPreview" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--color-border);display:block" alt="bin photo">
+            <div style="display:flex;gap:var(--sp-2);margin-top:var(--sp-2)">
+              <label style="flex:1;cursor:pointer">
+                <input type="file" id="binPhotoReplace" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="onPhotoSelected(this);document.getElementById('binPhoto').value=''">
+                <span class="btn btn-secondary btn-sm gap-2" style="width:100%;justify-content:center">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#upload"/></svg>
+                  Replace photo
+                </span>
+              </label>
+              <button class="btn btn-ghost btn-sm gap-2" style="color:var(--color-danger)" onclick="clearBinPhoto()">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#x"/></svg>
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="cnnStatus" class="hidden mb-4" style="display:none;align-items:center;gap:var(--sp-3);padding:var(--sp-3);background:var(--color-surface);border-radius:var(--radius)">
+          <span class="spinner"></span>
+          <span id="cnnStatusText" style="font-size:var(--text-sm);color:var(--color-text-secondary)">Analysing with AI classifier…</span>
+        </div>
+        <div id="cnnResult" class="hidden mb-4"></div>
+
+        <button id="pileupBtn" class="btn btn-primary btn-full" onclick="submitBinScan()" disabled style="opacity:.5">
+          Analyse &amp; submit
+        </button>
+
+        <!-- 3 most recent scans -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:var(--sp-5);margin-bottom:var(--sp-2)">
+          <span class="section-label" style="margin:0">Recent scans</span>
+          <button class="btn btn-secondary" style="padding:4px 10px;font-size:var(--text-xs);height:auto" onclick="loadScanHistory()">Refresh</button>
+        </div>
+        <div id="scanHistory">
+          <div style="display:flex;justify-content:center;padding:var(--sp-4)">
+            <span class="spinner" style="width:20px;height:20px;border-width:2px"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SECTION 2: Special Request ──────────────────────────────────── -->
+      <div class="section-label">Special Request</div>
+      <div class="card" style="padding:var(--sp-4)">
+        <div id="specialToast" class="toast toast-error hidden mb-4"></div>
+
+        <div style="font-size:var(--text-sm);color:var(--color-text-secondary);margin-bottom:var(--sp-4);line-height:1.5;padding:var(--sp-3) var(--sp-4);background:#fff3e0;border-radius:var(--radius-lg);border:1px solid #ffe0b2">
+          For <strong>bulk, hazardous, or recycling</strong> waste. A photo and description are required. An admin will review before dispatch.
+        </div>
+
+        <!-- Waste type -->
+        <div class="form-group">
+          <label class="form-label">Waste type <span style="color:var(--color-danger)">*</span></label>
+          <div class="waste-type-grid">
+            <input type="radio" name="spWasteType" id="sp-bulk" value="bulk" class="waste-type-option" checked>
+            <label class="waste-type-label" for="sp-bulk">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#briefcase"/></svg>
+              Bulk
+            </label>
+            <input type="radio" name="spWasteType" id="sp-hazardous" value="hazardous" class="waste-type-option">
+            <label class="waste-type-label" for="sp-hazardous">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle"/></svg>
+              Hazardous
+            </label>
+            <input type="radio" name="spWasteType" id="sp-recycling" value="recycling" class="waste-type-option">
+            <label class="waste-type-label" for="sp-recycling">
+              <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#recycle"/></svg>
+              Recycling
+            </label>
+          </div>
+        </div>
+
+        <!-- Photo -->
+        <div class="form-group">
+          <label class="form-label">Photo of waste <span style="color:var(--color-danger)">*</span></label>
+          <div class="upload-area" onclick="document.getElementById('spPhoto').click()" id="spUploadArea">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+            <p>Tap to add a photo</p>
+            <span>Helps the admin assess the waste — required</span>
+          </div>
+          <input type="file" id="spPhoto" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="onSpPhotoSelected(this)">
+          <div id="spPhotoPreviewWrap" class="hidden mt-3">
+            <img id="spPhotoPreview" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--color-border);display:block" alt="waste photo">
+            <div style="display:flex;gap:var(--sp-2);margin-top:var(--sp-2)">
+              <label style="flex:1;cursor:pointer">
+                <input type="file" id="spPhotoReplace" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="onSpPhotoSelected(this);document.getElementById('spPhoto').value=''">
+                <span class="btn btn-secondary btn-sm gap-2" style="width:100%;justify-content:center">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#upload"/></svg>
+                  Replace photo
+                </span>
+              </label>
+              <button class="btn btn-ghost btn-sm gap-2" style="color:var(--color-danger)" onclick="clearSpPhoto()">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#x"/></svg>
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label">Description <span style="color:var(--color-danger)">*</span></label>
+          <textarea id="spDesc" class="form-textarea" rows="3"
+            placeholder="e.g. 'Old fridge and mattress at front gate' or 'Paint cans and batteries from garage clearout'"></textarea>
+        </div>
+
+        <!-- Address (shared dropdown) -->
+        <div class="form-group">
+          <label class="form-label">Pickup address</label>
+          <select id="reqAddressSelect" class="form-select mb-3" onchange="onAddressSelectChange(this)">
+            <option value="">Loading saved addresses…</option>
+          </select>
+          <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">Or search for a different address:</div>
+          <div class="addr-search-wrap">
+            <input id="addrSearchInput" type="text" class="form-input"
+              placeholder="Start typing an address…"
+              autocomplete="off"
+              oninput="onAddrSearchInput(this.value)"
+              onblur="setTimeout(()=>closeAddrDropdown(),200)">
+            <div id="addrDropdown" class="addr-dropdown" style="display:none"></div>
+          </div>
+          <button class="btn btn-ghost btn-sm gap-2 mt-2" type="button" onclick="useMyLocationForAddress()">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#crosshair"/></svg>
+            Use my current location
+          </button>
+          <input type="hidden" id="reqAddressId">
+          <div id="addressList" style="display:none"></div>
+        </div>
+
+        <!-- Preferred date -->
+        <div class="form-group">
+          <label class="form-label">Preferred date <span style="font-weight:400;color:var(--color-text-tertiary)">(optional)</span></label>
+          <input id="spDate" type="date" class="form-input">
+        </div>
+
+        <button id="spBtn" class="btn btn-primary btn-full" onclick="submitSpecialRequest()">
+          Submit special request
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#home-outline"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="navigate('screen-schedule')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar"/></svg>
+        Schedule
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-request')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#plus-circle"/></svg>
+        Request
+      </button>
+      <button class="nav-item" onclick="navigate('screen-notifications')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bell-simple"/></svg>
+        Alerts
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: NOTIFICATIONS ═══════════════════════ -->
+  <div id="screen-notifications" class="screen">
+    <div class="screen-header" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:var(--sp-2)">
+        <button class="icon-btn" onclick="navigate('screen-home')" aria-label="Back">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+        </button>
+        <span class="title">Notifications</span>
+      </div>
+      <button class="btn btn-secondary" style="padding:6px 12px;font-size:var(--text-xs);height:auto" onclick="markAllRead()">Mark all read</button>
+    </div>
+    <div class="screen-content" style="padding:0">
+      <div id="notifList">
+        <div style="display:flex;justify-content:center;padding:var(--sp-10)">
+          <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#home-outline"/></svg>
+        Home
+      </button>
+      <button class="nav-item" onclick="navigate('screen-schedule')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar-simple"/></svg>
+        Schedule
+      </button>
+      <button class="nav-item" onclick="navigate('screen-request')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#circle"/></svg>
+        Request
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-notifications')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bell"/></svg>
+        Alerts
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: TRACK TRUCK ═══════════════════════ -->
+  <div id="screen-track" class="screen">
+    <div class="screen-header" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:var(--sp-2)">
+        <button class="icon-btn" onclick="navigate('screen-home')" aria-label="Back">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+        </button>
+        <span class="title">Track my truck</span>
+      </div>
+      <button class="btn btn-secondary btn-sm gap-2" onclick="refreshTruckLocation()">
+        <svg class="icon" style="width:13px;height:13px" aria-hidden="true"><use href="/icons/sprite.svg#refresh-cw"/></svg>
+        Refresh
+      </button>
+    </div>
+
+    <!-- Info bar shown once truck is loaded -->
+    <div id="trackInfoBar" class="track-info-bar" style="display:none">
+      <div>
+        <div id="trackTruckLabel" style="font-weight:700;color:var(--color-text)">—</div>
+        <div id="trackRouteLabel" style="color:var(--color-text-secondary);margin-top:1px">—</div>
+      </div>
+      <div style="text-align:right">
+        <div class="track-distance" id="trackDistance">—</div>
+        <div style="color:var(--color-text-secondary)">from you</div>
+      </div>
+    </div>
+
+    <!-- Map (always visible, shows loading state internally) -->
+    <div id="truckMap"></div>
+
+    <!-- Legend + actions -->
+    <div style="display:flex;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--color-border);flex-wrap:wrap;background:var(--color-surface)">
+      <span style="font-size:var(--text-xs);display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;display:inline-block"></span>Truck</span>
+      <span style="font-size:var(--text-xs);display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#8b5cf6;display:inline-block"></span>You</span>
+      <a id="trackGmapsLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm gap-2 mt-2" style="display:none;width:100%;text-decoration:none">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Navigate to truck in Google Maps
+      </a>
+    </div>
+
+    <!-- Info card / empty state -->
+    <div class="screen-content" style="padding:var(--sp-4)">
+      <div id="trackLoading" style="display:flex;justify-content:center;padding:var(--sp-8)">
+        <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+      </div>
+
+      <div id="noTruckCard" class="hidden">
+        <div class="empty-state">
+          <svg class="icon" style="width:40px;height:40px" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+          <h3>No truck assigned yet</h3>
+          <p>A truck will appear here on your collection day once it's dispatched.</p>
+        </div>
+      </div>
+
+      <div id="trackTruckCard" class="hidden">
+        <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">Last updated: <span id="trackLastUpdated">—</span></div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-tertiary)">Map auto-refreshes every 30 seconds.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: ZONES ═══════════════════════ -->
+  <div id="screen-zones" class="screen">
+    <div class="screen-header">
+      <button class="icon-btn" onclick="navigate('screen-home')" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+      </button>
+      <span class="title">Collection zones</span>
+    </div>
+    <div class="screen-content">
+      <div id="zonesList">
+        <div style="display:flex;justify-content:center;padding:var(--sp-10)">
+          <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.mobile-shell -->
+
+<script>
+  const API = '/api';
+  const token = () => localStorage.getItem('guber_token');
+
+  // ── SVG icon helper — references /icons/sprite.svg ──────────────────────
+  function icon(name, size) {
+    const sz = size ? ` style="width:${size}px;height:${size}px"` : '';
+    return `<svg class="icon"${sz} aria-hidden="true"><use href="/icons/sprite.svg#${name}"/></svg>`;
+  }
+
+  // ── Auth guard ──────────────────────────────────────────────────────────────
+  (function() {
+    if (!token()) { window.location.href = '../login.html'; return; }
+    const user = JSON.parse(localStorage.getItem('guber_user') || '{}');
+    if (user.role && user.role !== 'resident') {
+      const map = { admin: '../admin/app.html', driver: '../driver/app.html' };
+      window.location.href = map[user.role] || '../login.html';
+    }
+    const el = document.getElementById('homeUser');
+    if (el && user.name) el.textContent = user.name;
+    const greeting = document.getElementById('homeGreeting');
+    if (greeting) {
+      const h = new Date().getHours();
+      greeting.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    }
+  })();
+
+  // ── Navigation ──────────────────────────────────────────────────────────────
+  let currentScreen = 'screen-home';
+  function navigate(id) {
+    document.getElementById(currentScreen)?.classList.remove('active');
+    currentScreen = id;
+    const next = document.getElementById(id);
+    if (next) {
+      next.classList.add('active');
+      onScreenEnter(id);
+      // Always reload scan history when entering the request screen
+      if (id === 'screen-request') loadScanHistory();
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('guber_token');
+    localStorage.removeItem('guber_user');
+    window.location.href = '../login.html';
+  }
+
+  const loaded = new Set();
+  function onScreenEnter(id) {
+    // Home always reloads (schedule + notifications may have changed)
+    if (id === 'screen-home') { loadHome(); return; }
+    if (loaded.has(id)) return;
+    loaded.add(id);
+    if (id === 'screen-notifications') loadNotifications();
+    if (id === 'screen-schedule')      loadSchedule();
+    if (id === 'screen-request')       { loadScanHistory(); loaded.delete('screen-request'); loadAddresses(); }
+    if (id === 'screen-zones')         loadZones();
+    if (id === 'screen-track')         loadTrackScreen();
+  }
+
+  // ── API helper ──────────────────────────────────────────────────────────────
+  async function apiFetch(path, opts = {}) {
+    const { headers: extraHeaders, ...restOpts } = opts;
+    const res = await fetch(API + path, {
+      ...restOpts,
+      headers: { Authorization: `Bearer ${token()}`, ...extraHeaders },
+    });
+    if (res.status === 401) { logout(); }
+    return res;
+  }
+
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  function statusBadgeClass(s) {
+    if (!s) return 'badge-neutral';
+    if (s === 'completed') return 'badge-success';
+    if (s === 'cancelled' || s === 'missed') return 'badge-danger';
+    if (s === 'scheduled') return 'badge-success';
+    return 'badge-pending';
+  }
+
+  function wasteTypeBadge(routeName) {
+    const n = (routeName || '').toLowerCase();
+    if (n.includes('hazardous'))          return { label: 'Hazardous',    color: '#c62828', bg: '#fce4ec' };
+    if (n.includes('bulk'))               return { label: 'Bulk',         color: '#e65100', bg: '#fff3e0' };
+    if (n.includes('recycl'))             return { label: 'Recycling',    color: '#2e7d32', bg: '#e8f5e9' };
+    if (n.includes('general') || n.includes('waste')) return { label: 'General Waste', color: '#1565c0', bg: '#e3f2fd' };
+    return { label: 'Collection',         color: '#1565c0', bg: '#e3f2fd' };
+  }
+
+  function wtBadgeHtml(routeName) {
+    const { label, color, bg } = wasteTypeBadge(routeName);
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:${bg};color:${color}">${label}</span>`;
+  }
+
+  function truckTypeLabel(plate) {
+    const p = (plate || '').toUpperCase();
+    if (p.includes('-C'))  return 'Shacman F3000 Compactor';
+    if (p.includes('-T'))  return 'Shacman F3000 Tipper';
+    if (p.includes('-CR')) return 'Shacman F3000 Crane';
+    if (p.includes('-S'))  return 'Scout Truck';
+    return '';
+  }
+
+  // ── Home ────────────────────────────────────────────────────────────────────
+  let _nextTruckId   = null;
+  let _nextRouteName = null;
+
+  async function loadHome() {
+    try {
+      const [schRes, notRes, addrRes] = await Promise.all([
+        apiFetch('/schedule'),
+        apiFetch('/notifications'),
+        apiFetch('/user/addresses'),
+      ]);
+      const schData  = schRes.ok  ? await schRes.json()  : { schedules: [] };
+      const notData  = notRes.ok  ? await notRes.json()  : { notifications: [] };
+      const addrData = addrRes.ok ? await addrRes.json() : { addresses: [] };
+
+      document.getElementById('homeLoading').style.display = 'none';
+
+      // If the resident has no address at all, show the setup prompt instead
+      if (!(addrData.addresses || []).length) {
+        document.getElementById('noAddressPrompt').classList.remove('hidden');
+        document.getElementById('homeData').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('noAddressPrompt').classList.add('hidden');
+      document.getElementById('homeData').classList.remove('hidden');
+
+      // Next pickup
+      const upcoming = (schData.schedules || []).find(s => s.status !== 'cancelled');
+      if (upcoming) {
+        document.getElementById('nextPickupDate').textContent = fmtDate(upcoming.scheduled_date);
+        document.getElementById('nextPickupZone').textContent = upcoming.route_name || '';
+        document.getElementById('nextPickupStatus').textContent = upcoming.status || '';
+
+        // Store truck info for tracking
+        if (upcoming.truck_id) {
+          _nextTruckId   = upcoming.truck_id;
+          _nextRouteName = upcoming.route_name || 'Your collection';
+          const trackBtn = document.getElementById('trackTruckBtn');
+          if (trackBtn) { trackBtn.style.display = 'flex'; }
+        }
+      } else {
+        document.getElementById('nextPickupDate').textContent = 'No upcoming collection';
+        document.getElementById('nextPickupStatus').style.display = 'none';
+      }
+
+      // Unread dot
+      const unread = (notData.notifications || []).filter(n => !n.is_read).length;
+      const dot = document.getElementById('unreadDot');
+      if (dot) dot.style.display = unread > 0 ? 'block' : 'none';
+
+      buildWeekView(schData.schedules || []);
+    } catch(e) {
+      document.getElementById('homeLoading').innerHTML = '<p class="text-muted text-sm">Failed to load. Check connection.</p>';
+    }
+  }
+
+  function trackMyTruck() {
+    loaded.delete('screen-track'); // force reload
+    navigate('screen-track');
+  }
+
+  function buildWeekView(schedules) {
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const today = new Date();
+    const wrap = document.getElementById('weekCollection');
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - today.getDay());
+
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
+      const isToday = d.toDateString() === today.toDateString();
+      const dateStr = d.toISOString().slice(0, 10);
+      const match = schedules.find(s => s.scheduled_date === dateStr && s.status !== 'cancelled');
+      html += `<div class="week-day">
+        <div class="day-circle${isToday ? ' today' : ''}">
+          <span class="day">${days[d.getDay()]}</span>
+          <span class="num">${d.getDate()}</span>
+        </div>
+        <div style="flex:1;min-width:0">
+          ${match
+            ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                 ${wtBadgeHtml(match.route_name)}
+               </div>
+               <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:2px">${match.plate_number || '—'} · ${match.stop_count || 0} stops</div>`
+            : `<div style="font-size:var(--text-sm);color:var(--color-text-tertiary)">No collection</div>`}
+        </div>
+        ${match ? `<span class="badge ${statusBadgeClass(match.status)}">${match.status}</span>` : ''}
+      </div>`;
+    }
+    wrap.innerHTML = html;
+  }
+
+  // ── Schedule ────────────────────────────────────────────────────────────────
+  async function loadSchedule() {
+    const list = document.getElementById('scheduleList');
+    try {
+      const res = await apiFetch('/schedule');
+      if (!res.ok) { list.innerHTML = '<p class="text-muted text-sm" style="padding:var(--sp-4)">Failed to load schedule.</p>'; return; }
+      const { schedules } = await res.json();
+      if (!schedules?.length) {
+        list.innerHTML = `<div class="empty-state">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#calendar"/></svg>
+          <h3>No upcoming collections</h3>
+          <p>Your schedule will appear here once configured.</p>
+        </div>`;
+        return;
+      }
+      list.innerHTML = schedules.map(s => `
+        <div class="card mb-3">
+          <div class="card-header">
+            <span class="card-title">${fmtDate(s.scheduled_date)}</span>
+            <span class="badge ${statusBadgeClass(s.status)}">${s.status}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)">
+            ${wtBadgeHtml(s.route_name)}
+          </div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-secondary);font-weight:500">${s.route_name || '—'}</div>
+          <div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-top:4px;display:flex;gap:var(--sp-3);flex-wrap:wrap">
+            <span>Truck: ${s.plate_number || 'Not assigned'}</span>
+            ${s.plate_number ? `<span style="color:var(--color-text-secondary)">${truckTypeLabel(s.plate_number)}</span>` : ''}
+            <span>${s.stop_count || 0} stops</span>
+          </div>
+        </div>
+      `).join('') + '<div style="height:var(--sp-4)"></div>';
+    } catch {
+      list.innerHTML = '<p class="text-muted text-sm" style="padding:var(--sp-4)">Network error.</p>';
+    }
+  }
+
+  // ── Addresses ───────────────────────────────────────────────────────────────
+  async function loadAddresses() {
+    const sel = document.getElementById('reqAddressSelect');
+    if (!sel) return;
+    try {
+      const res  = await apiFetch('/user/addresses');
+      const data = res.ok ? await res.json() : { addresses: [] };
+      const addresses = data.addresses || [];
+
+      if (!addresses.length) {
+        const noAddrOpt = '<option value="">No saved addresses — search below</option>';
+        sel.innerHTML = noAddrOpt;
+        const scanSel = document.getElementById('scanAddressSelect');
+        if (scanSel) scanSel.innerHTML = noAddrOpt;
+        document.getElementById('reqAddressId').value = '';
+        return;
+      }
+
+      const opts = addresses.map(addr => {
+        const id    = addr.address_id || addr.id;
+        const label = [addr.street, addr.city].filter(Boolean).join(', ') || `Address #${id}`;
+        const primary = addr.is_primary ? ' (home)' : '';
+        return `<option value="${id}">${label}${primary}</option>`;
+      }).join('');
+
+      sel.innerHTML = opts;
+
+      // Also populate the bin scan address dropdown
+      const scanSel = document.getElementById('scanAddressSelect');
+      if (scanSel) scanSel.innerHTML = opts;
+
+      // Auto-select primary address
+      const primary   = addresses.find(a => a.is_primary) || addresses[0];
+      const primaryId = primary?.address_id || primary?.id;
+      if (primaryId) {
+        sel.value = primaryId;
+        if (scanSel) scanSel.value = primaryId;
+        document.getElementById('reqAddressId').value = primaryId;
+      }
+    } catch {
+      sel.innerHTML = '<option value="">Could not load addresses — search below</option>';
+    }
+  }
+
+  function onAddressSelectChange(el) {
+    document.getElementById('reqAddressId').value = el.value;
+    // Keep scan address in sync
+    const scanSel = document.getElementById('scanAddressSelect');
+    if (scanSel) scanSel.value = el.value;
+    const searchEl = document.getElementById('addrSearchInput');
+    if (searchEl) searchEl.value = '';
+  }
+
+  function onScanAddressChange(el) {
+    // Keep the shared reqAddressId in sync with the scan picker
+    document.getElementById('reqAddressId').value = el.value;
+    // Mirror to the special-request dropdown too
+    const spSel = document.getElementById('reqAddressSelect');
+    if (spSel) spSel.value = el.value;
+  }
+
+  function selectAddress(el, id) {
+    // Legacy — kept for compatibility but selector is now the <select>
+    document.getElementById('reqAddressId').value = id;
+  }
+
+  // ── Notifications ───────────────────────────────────────────────────────────
+  async function markAllRead() {
+    try {
+      await apiFetch('/notifications/read', { method: 'PATCH' });
+      document.getElementById('unreadDot').style.display = 'none';
+      // Refresh the list to remove unread dots
+      loaded.delete('screen-notifications');
+      loadNotifications();
+    } catch { /* silent */ }
+  }
+
+  async function loadNotifications() {
+    const list = document.getElementById('notifList');
+    try {
+      const res = await apiFetch('/notifications');
+      if (!res.ok) { list.innerHTML = '<p style="padding:var(--sp-4)" class="text-muted text-sm">Failed to load.</p>'; return; }
+      const { notifications } = await res.json();
+      if (!notifications?.length) {
+        list.innerHTML = `<div class="empty-state">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bell"/></svg>
+          <h3>All clear</h3>
+          <p>No notifications yet</p>
+        </div>`;
+        return;
+      }
+      const iconMap = {
+        truck_dispatched: '<path d="M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h11a2 2 0 012 2v3"/><rect x="9" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>',
+        confirmation:     '<polyline points="20 6 9 17 4 12"/>',
+        pickup_reminder:  '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>',
+        general:          '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+      };
+      list.innerHTML = notifications.map(n => {
+        const icon = iconMap[n.type] || iconMap.general;
+        return `<div class="notif-item${n.is_read ? '' : ' unread'}">
+          <div class="notif-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="${n.is_read ? 'var(--color-text-tertiary)' : 'var(--color-primary)'}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+          </div>
+          <div class="notif-body">
+            <div class="notif-title">${n.title || 'Notification'}</div>
+            <div class="notif-msg">${n.message || ''}</div>
+            <div class="notif-time">${n.sent_at ? new Date(n.sent_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''}</div>
+          </div>
+          ${n.is_read ? '' : '<div class="unread-dot"></div>'}
+        </div>`;
+      }).join('');
+    } catch {
+      list.innerHTML = '<p style="padding:var(--sp-4)" class="text-muted text-sm">Network error.</p>';
+    }
+  }
+
+  // ── Image compression ────────────────────────────────────────────────────────
+  async function compressImage(file, maxPx = 1280, quality = 0.78) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        let { naturalWidth: w, naturalHeight: h } = img;
+        if (w > maxPx || h > maxPx) {
+          if (w > h) { h = Math.round(h * maxPx / w); w = maxPx; }
+          else       { w = Math.round(w * maxPx / h); h = maxPx; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => resolve(new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })), 'image/jpeg', quality);
+      };
+      img.src = url;
+    });
+  }
+
+  // ── Bin Scan ────────────────────────────────────────────────────────────────
+  function clearBinPhoto() {
+    document.getElementById('binPhoto').value        = '';
+    document.getElementById('binPhotoReplace').value = '';
+    document.getElementById('photoPreviewWrap').classList.add('hidden');
+    document.getElementById('photoPreview').src      = '';
+    document.getElementById('uploadArea').querySelector('p').textContent = 'Tap to photograph your bin';
+    const btn = document.getElementById('pileupBtn');
+    if (btn) { btn.disabled = true; btn.style.opacity = '.5'; }
+  }
+
+  function clearSpPhoto() {
+    document.getElementById('spPhoto').value          = '';
+    document.getElementById('spPhotoReplace').value   = '';
+    document.getElementById('spPhotoPreviewWrap').classList.add('hidden');
+    document.getElementById('spPhotoPreview').src     = '';
+    document.getElementById('spUploadArea').querySelector('p').textContent = 'Tap to add a photo';
+  }
+
+  function onPhotoSelected(input) {
+    if (!input.files?.[0]) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('photoPreviewWrap').classList.remove('hidden');
+      document.getElementById('photoPreview').src = e.target.result;
+      const uploadArea = document.getElementById('uploadArea');
+      const name = input.files[0].name;
+      const sizeMB = (input.files[0].size / 1024 / 1024).toFixed(1);
+      uploadArea.querySelector('p').textContent = `${name} · ${sizeMB} MB`;
+    };
+    reader.readAsDataURL(input.files[0]);
+    // Enable submit button now that a photo is chosen
+    const btn = document.getElementById('pileupBtn');
+    if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+  }
+
+  function onSpPhotoSelected(input) {
+    if (!input.files?.[0]) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('spPhotoPreviewWrap').classList.remove('hidden');
+      document.getElementById('spPhotoPreview').src = e.target.result;
+      document.getElementById('spUploadArea').querySelector('p').textContent =
+        `${input.files[0].name} · ${(input.files[0].size/1024/1024).toFixed(1)} MB`;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+
+  async function submitBinScan() {
+    const btn      = document.getElementById('pileupBtn');
+    const toast    = document.getElementById('requestToast');
+    // Read from whichever input has a file selected (original or replace)
+    const binEl     = document.getElementById('binPhoto');
+    const replaceEl = document.getElementById('binPhotoReplace');
+    const rawPhoto  = (replaceEl?.files?.[0]) || (binEl?.files?.[0]);
+    const scanAddr = document.getElementById('scanAddressSelect')?.value;
+    toast.classList.add('hidden');
+
+    if (!rawPhoto) {
+      showMsg(toast, 'Please attach a photo of the bin to run AI analysis.', 'error');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    const cnnStatus = document.getElementById('cnnStatus');
+    cnnStatus.style.display = 'flex';
+    cnnStatus.classList.remove('hidden');
+    document.getElementById('cnnStatusText').textContent = 'Compressing image…';
+    document.getElementById('cnnResult').classList.add('hidden');
+
+    const photo = await compressImage(rawPhoto);
+    document.getElementById('cnnStatusText').textContent = 'Analysing with AI classifier…';
+
+    const fd = new FormData();
+    fd.append('image', photo);
+    if (scanAddr) fd.append('address_id', scanAddr);
+
+    try {
+      const res = await apiFetch('/bin-scan', { method: 'POST', body: fd });
+      const data = await res.json();
+      cnnStatus.style.display = 'none';
+      const cnnResult = document.getElementById('cnnResult');
+      cnnResult.classList.remove('hidden');
+
+      if (!res.ok) { showMsg(toast, data.error || 'Scan failed.', 'error'); cnnResult.innerHTML = ''; return; }
+
+      const pct  = data.fill_level ?? 0;
+      const cls  = data.predicted_class ?? '—';
+      const conf = data.confidence ? (data.confidence * 100).toFixed(0) : '—';
+      const fillColor = pct > 80 ? 'var(--color-danger)' : pct > 50 ? '#F57F17' : 'var(--color-primary)';
+
+      const clsLabel  = { not_full: 'Not Full', full: 'Full', overflowing: 'Overflowing' }[cls] || cls;
+      const clsColor  = cls === 'overflowing' ? '#c62828' : cls === 'full' ? '#e65100' : '#2e7d32';
+      const clsBg     = cls === 'overflowing' ? '#fce4ec' : cls === 'full' ? '#fff3e0' : '#e8f5e9';
+
+      // Determine message based on class AND whether the request was auto-submitted
+      const binIsFull = cls === 'full' || cls === 'overflowing';
+      let actionMsg, toastCls;
+      if (data.ping_sent) {
+        // High confidence full/overflowing — auto-submitted
+        actionMsg = `Your bin is ${clsLabel.toLowerCase()} — a pickup request has been submitted automatically and will be reviewed for dispatch.`;
+        toastCls  = 'toast-success';
+      } else if (binIsFull) {
+        // Class says full/overflowing but confidence too low to auto-submit
+        actionMsg = `Your bin appears ${clsLabel.toLowerCase()} but confidence is ${conf}% — below the threshold for automatic submission. Your request has been logged and an admin will review it before dispatching a truck.`;
+        toastCls  = 'toast-pending';
+      } else {
+        // Not full
+        actionMsg = 'Your bin does not appear to be full. No pickup request was raised. You can submit one manually using the Special Request section below if needed.';
+        toastCls  = 'toast-info';
+      }
+
+      cnnResult.innerHTML = `
+        <div class="card mb-4" style="text-align:center">
+          <div style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-tertiary);margin-bottom:var(--sp-3)">AI result</div>
+          <div style="display:inline-block;padding:var(--sp-3) var(--sp-6);background:${clsBg};border-radius:var(--radius-lg);margin-bottom:var(--sp-3)">
+            <div style="font-size:32px;font-weight:800;color:${clsColor};letter-spacing:-0.03em">${clsLabel}</div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:4px">Confidence ${conf}%</div>
+          </div>
+          <div class="toast ${toastCls} mt-4" style="text-align:left">${actionMsg}</div>
+        </div>`;
+      loadScanHistory();
+    } catch(e) {
+      cnnStatus.style.display = 'none';
+      showMsg(toast, 'Network error.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Analyse & submit';
+    }
+  }
+
+  // ── Special pickup request ──────────────────────────────────────────────────
+  async function submitSpecialRequest() {
+    const btn   = document.getElementById('spBtn');
+    const toast = document.getElementById('specialToast');
+    toast.classList.add('hidden');
+
+    const spEl       = document.getElementById('spPhoto');
+    const spReplEl   = document.getElementById('spPhotoReplace');
+    const photoFile  = (spReplEl?.files?.[0]) || (spEl?.files?.[0]);
+    const wasteType  = document.querySelector('input[name="spWasteType"]:checked')?.value;
+    const desc       = document.getElementById('spDesc').value.trim();
+    const addressId  = parseInt(document.getElementById('reqAddressId').value);
+    const prefDate   = document.getElementById('spDate').value || '';
+
+    if (!photoFile)  { showMsg(toast, 'A photo of the waste is required.', 'error'); return; }
+    if (!desc)       { showMsg(toast, 'Please describe the waste.', 'error'); return; }
+    if (!addressId)  { showMsg(toast, 'Please select a pickup address.', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const compressed = await compressImage(photoFile);
+      const fd = new FormData();
+      fd.append('image', compressed);
+      fd.append('request_type', wasteType);
+      fd.append('description', desc);
+      fd.append('address_id', addressId);
+      if (prefDate) fd.append('preferred_date', prefDate);
+
+      const res  = await apiFetch('/special-request', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) { showMsg(toast, data.error || 'Submission failed.', 'error'); return; }
+
+      showMsg(toast,
+        `Request #${data.request_id} submitted. An admin will review and approve it before a truck is dispatched.`,
+        'success'
+      );
+      // Reset form
+      document.getElementById('spPhoto').value = '';
+      document.getElementById('spPhotoPreviewWrap').classList.add('hidden');
+      document.getElementById('spUploadArea').querySelector('p').textContent = 'Tap to add a photo';
+      document.getElementById('spDesc').value = '';
+      document.getElementById('spDate').value = '';
+    } catch {
+      showMsg(toast, 'Network error.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit special request';
+    }
+  }
+
+  function openTruckInGoogleMaps() {
+    if (!window._truckLat || !window._truckLng) { alert('Truck location not yet available.'); return; }
+    const lat = parseFloat(window._truckLat).toFixed(6);
+    const lng = parseFloat(window._truckLng).toFixed(6);
+    const url = `https://www.google.com/maps/dir/current+location/${lat},${lng}/`;
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  // ── Track truck (Leaflet map) ────────────────────────────────────────────────
+  let _trackMap       = null;
+  let _truckMarker    = null;
+  let _userMarker     = null;
+  let _trackInterval  = null;
+  let _userLat        = null;
+  let _userLng        = null;
+
+  function _haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371, toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  function _initTrackMap() {
+    if (_trackMap) return;
+    _trackMap = L.map('truckMap').setView([17.9970, -76.7936], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors', maxZoom: 19
+    }).addTo(_trackMap);
+  }
+
+  async function loadTrackScreen() {
+    const loading    = document.getElementById('trackLoading');
+    const noTruck    = document.getElementById('noTruckCard');
+    const truckCard  = document.getElementById('trackTruckCard');
+    const infoBar    = document.getElementById('trackInfoBar');
+
+    loading.style.display = 'flex';
+    noTruck.classList.add('hidden');
+    truckCard.classList.add('hidden');
+    infoBar.style.display = 'none';
+
+    _initTrackMap();
+    setTimeout(() => _trackMap.invalidateSize(), 200);
+
+    // Capture user GPS in parallel
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        _userLat = pos.coords.latitude;
+        _userLng = pos.coords.longitude;
+        const icon = L.divIcon({
+          className: '',
+          html: '<div style="width:14px;height:14px;border-radius:50%;background:#8b5cf6;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.3)"></div>',
+          iconSize: [14,14], iconAnchor: [7,7]
+        });
+        if (_userMarker) _userMarker.setLatLng([_userLat, _userLng]);
+        else { _userMarker = L.marker([_userLat, _userLng], { icon }).bindPopup('<b>Your location</b>').addTo(_trackMap); }
+        _updateDistance();
+      }, () => {});
+    }
+
+    const truckId = _nextTruckId;
+    if (!truckId) {
+      loading.style.display = 'none';
+      noTruck.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const res  = await apiFetch(`/trucks/${truckId}/location`);
+      const data = await res.json();
+      loading.style.display = 'none';
+
+      if (!res.ok || !data.latitude) {
+        noTruck.classList.remove('hidden');
+        return;
+      }
+
+      const tLat = parseFloat(data.latitude);
+      const tLng = parseFloat(data.longitude);
+
+      // Place truck marker
+      const truckIcon = L.divIcon({
+        className: '',
+        html: '<div style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.3)"></div>',
+        iconSize: [16,16], iconAnchor: [8,8]
+      });
+      if (_truckMarker) { _truckMarker.setLatLng([tLat, tLng]); }
+      else { _truckMarker = L.marker([tLat, tLng], { icon: truckIcon }).bindPopup(`<b>${data.plate_number || 'Truck'}</b><br>${data.status || ''}`).addTo(_trackMap); }
+      _trackMap.setView([tLat, tLng], 14);
+
+      // Info bar
+      document.getElementById('trackTruckLabel').textContent  = data.plate_number || `Truck #${truckId}`;
+      document.getElementById('trackRouteLabel').textContent  = _nextRouteName || 'Your scheduled collection';
+      document.getElementById('trackLastUpdated').textContent = data.last_gps_update
+        ? new Date(data.last_gps_update).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+        : 'Unknown';
+      infoBar.style.display = 'flex';
+      truckCard.classList.remove('hidden');
+
+      // Google Maps deep-link
+      window._truckLat = tLat; window._truckLng = tLng;
+      const lat = parseFloat(tLat).toFixed(6), lng = parseFloat(tLng).toFixed(6);
+      const gmLink = document.getElementById('trackGmapsLink');
+      if (gmLink) {
+        gmLink.href = `https://www.google.com/maps/dir/current+location/${lat},${lng}/`;
+        gmLink.style.display = '';
+      }
+
+      _updateDistance(tLat, tLng);
+
+      // Auto-refresh every 30s
+      clearInterval(_trackInterval);
+      _trackInterval = setInterval(refreshTruckLocation, 30000);
+
+    } catch {
+      loading.style.display = 'none';
+      noTruck.classList.remove('hidden');
+    }
+  }
+
+  function _updateDistance(tLat, tLng) {
+    const el = document.getElementById('trackDistance');
+    if (!el) return;
+    const tlat = tLat ?? _truckMarker?.getLatLng()?.lat;
+    const tlng = tLng ?? _truckMarker?.getLatLng()?.lng;
+    if (_userLat && _userLng && tlat && tlng) {
+      const km = _haversineKm(_userLat, _userLng, tlat, tlng);
+      el.textContent = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+    }
+  }
+
+  async function refreshTruckLocation() {
+    if (!_nextTruckId) return;
+    try {
+      const res  = await apiFetch(`/trucks/${_nextTruckId}/location`);
+      const data = await res.json();
+      if (res.ok && data.latitude) {
+        const tLat = parseFloat(data.latitude);
+        const tLng = parseFloat(data.longitude);
+        if (_truckMarker) _truckMarker.setLatLng([tLat, tLng]);
+        document.getElementById('trackLastUpdated').textContent = data.last_gps_update
+          ? new Date(data.last_gps_update).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+          : 'Unknown';
+        _updateDistance(tLat, tLng);
+      }
+    } catch { /* silent on refresh */ }
+  }
+
+  // ── Scan history ────────────────────────────────────────────────────────────
+  async function loadScanHistory() {
+    const wrap = document.getElementById('scanHistory');
+    if (!wrap) return;
+    wrap.innerHTML = '<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner" style="width:24px;height:24px;border-width:2px"></span></div>';
+    try {
+      const res  = await apiFetch('/bin-scans?limit=3');
+      const data = await res.json();
+      const scans = data.scans || [];
+      if (!scans.length) {
+        wrap.innerHTML = '<p style="font-size:var(--text-sm);color:var(--color-text-tertiary);padding:var(--sp-2) 0 var(--sp-4)">No scans yet. Upload a bin photo above.</p>';
+        return;
+      }
+      wrap.innerHTML = scans.map(s => {
+        const pct  = s.fill_level ?? 0;
+        const cls  = s.predicted_class || '—';
+        const badgeCls  = pct > 80 ? 'badge-danger' : pct > 50 ? 'badge-pending' : 'badge-success';
+        const clsLabel  = { not_full:'Not Full', full:'Full', overflowing:'Overflowing' }[cls] || cls;
+        const thumb = s.image_url
+          ? `<img src="${s.image_url}" style="width:56px;height:56px;object-fit:cover;border-radius:var(--radius);flex-shrink:0;border:1px solid var(--color-border)" alt="scan">`
+          : `<div style="width:56px;height:56px;background:var(--color-surface);border-radius:var(--radius);flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--color-border)">
+               <svg class="icon" style="width:22px;height:22px" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+             </div>`;
+        const date = s.scanned_at ? new Date(s.scanned_at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
+        return `<div style="display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--color-border)">
+          ${thumb}
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:3px">
+              <span class="badge ${badgeCls}" style="font-size:10px">${clsLabel}</span>
+              <span style="font-size:var(--text-xs);color:var(--color-text-tertiary)">${pct}% · ${date}</span>
+            </div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-secondary)">${s.street || ''}, ${s.city || ''}</div>
+          </div>
+          <div style="display:flex;gap:var(--sp-2);flex-shrink:0">
+            <label title="Replace photo" style="cursor:pointer">
+              <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="replaceScan(${s.scan_id}, this)">
+              <span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--radius);border:1px solid var(--color-border);background:#fff;cursor:pointer">
+                <svg class="icon" style="width:16px;height:16px" aria-hidden="true"><use href="/icons/sprite.svg#upload"/></svg>
+              </span>
+            </label>
+            <button title="Delete scan" onclick="deleteScan(${s.scan_id})" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--radius);border:1px solid var(--color-border);background:#fff;cursor:pointer">
+              <svg class="icon" style="width:16px;height:16px" aria-hidden="true"><use href="/icons/sprite.svg#trash-simple"/></svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    } catch {
+      wrap.innerHTML = '<p style="font-size:var(--text-sm);color:var(--color-text-tertiary);padding:var(--sp-2) 0">Could not load scan history.</p>';
+    }
+  }
+
+  async function deleteScan(scanId) {
+    if (!confirm('Delete this scan and its photo?')) return;
+    const toast = document.getElementById('requestToast');
+    try {
+      const res = await apiFetch(`/bin-scans/${scanId}`, { method: 'DELETE' });
+      if (res.ok) { loadScanHistory(); }
+      else { const d = await res.json(); showMsg(toast, d.error || 'Delete failed.', 'error'); }
+    } catch { showMsg(toast, 'Network error.', 'error'); }
+  }
+
+  async function replaceScan(scanId, input) {
+    if (!input.files?.[0]) return;
+    const toast = document.getElementById('requestToast');
+    showMsg(toast, 'Compressing and re-analysing…', 'info');
+    try {
+      const compressed = await compressImage(input.files[0]);
+      const fd = new FormData();
+      fd.append('image', compressed);
+      const res  = await apiFetch(`/bin-scans/${scanId}/image`, { method: 'PUT', body: fd });
+      const data = await res.json();
+      if (!res.ok) { showMsg(toast, data.error || 'Replace failed.', 'error'); return; }
+      const clsMap = { not_full:'Not Full', full:'Full', overflowing:'Overflowing' };
+      showMsg(toast, `Re-analysed — ${clsMap[data.predicted_class] || data.predicted_class} (${data.fill_level}% fill level).`, 'success');
+      loadScanHistory();
+    } catch { showMsg(toast, 'Network error.', 'error'); }
+    input.value = '';
+  }
+
+  // ── Zones ───────────────────────────────────────────────────────────────────
+  async function loadZones() {
+    const list = document.getElementById('zonesList');
+    try {
+      const res = await apiFetch('/zones');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const zones = data.zones || data || [];
+      if (!zones.length) {
+        list.innerHTML = '<div class="empty-state"><h3>No zones</h3><p>Zone data unavailable.</p></div>';
+        return;
+      }
+      list.innerHTML = zones.map(z => `
+        <div class="card mb-3">
+          <div class="card-header">
+            <span class="card-title">${z.name || z.zone_name || `Zone #${z.zone_id}`}</span>
+            <span class="badge badge-success">Active</span>
+          </div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-secondary)">${z.description || z.schedule_days || ''}</div>
+        </div>
+      `).join('');
+    } catch {
+      list.innerHTML = '<p class="text-muted text-sm" style="padding:var(--sp-4)">Could not load zones. Check your connection.</p>';
+    }
+  }
+
+  // ── Home screen address setup (for new users with no address) ───────────────
+  let _setupDebounce = null;
+
+  function onSetupAddrInput(val) {
+    clearTimeout(_setupDebounce);
+    const dd = document.getElementById('setupAddrDropdown');
+    if (!val || val.length < 3) { dd.style.display = 'none'; return; }
+    _setupDebounce = setTimeout(() => searchSetupAddress(val), 350);
+  }
+
+  async function searchSetupAddress(query) {
+    const dd = document.getElementById('setupAddrDropdown');
+    dd.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">Searching…</div>';
+    dd.style.display = 'block';
+    try {
+      const res     = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ', Jamaica')}&format=json&addressdetails=1&limit=5&countrycodes=jm`, { headers: { 'Accept-Language': 'en' } });
+      const results = await res.json();
+      window._setupResults = results;
+      if (!results.length) { dd.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">No results. Try a street name or district.</div>'; return; }
+      dd.innerHTML = results.map((r, i) => {
+        const a    = r.address || {};
+        const main = [a.road, a.neighbourhood, a.suburb, a.town, a.city].filter(Boolean).join(', ') || r.display_name.split(',')[0];
+        const sub  = [a.city || a.town || a.village, 'Jamaica'].filter(Boolean).join(', ');
+        return `<div class="addr-suggestion" onclick="selectSetupAddress(${i})">
+          <div class="addr-suggestion-main">${main}</div>
+          <div class="addr-suggestion-sub">${sub}</div>
+        </div>`;
+      }).join('');
+    } catch { dd.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">Search unavailable. Use GPS instead.</div>'; }
+  }
+
+  function closeSetupDropdown() { document.getElementById('setupAddrDropdown').style.display = 'none'; }
+
+  async function selectSetupAddress(idx) {
+    const r = window._setupResults?.[idx];
+    if (!r) return;
+    const a      = r.address || {};
+    const street = [a.house_number, a.road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
+    const city   = a.city || a.town || a.village || a.neighbourhood || 'Kingston';
+    const parish = a.county || a.state || '';
+    closeSetupDropdown();
+    document.getElementById('setupAddrInput').value = `${street}, ${city}`;
+    await _saveSetupAddress(street, city, parish, parseFloat(r.lat), parseFloat(r.lon));
+  }
+
+  async function useGPSForSetup() {
+    const status = document.getElementById('setupStatus');
+    if (!navigator.geolocation) { status.textContent = 'Geolocation not supported on this browser.'; return; }
+    status.textContent = 'Detecting location…';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude;
+      try {
+        const res  = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, { headers: { 'Accept-Language': 'en' } });
+        const data = await res.json();
+        const a      = data.address || {};
+        const street = [a.house_number, a.road].filter(Boolean).join(' ') || 'Current location';
+        const city   = a.city || a.town || a.village || 'Kingston';
+        const parish = a.county || '';
+        document.getElementById('setupAddrInput').value = `${street}, ${city}`;
+        await _saveSetupAddress(street, city, parish, lat, lng);
+      } catch { status.textContent = 'Could not reverse-geocode location. Try typing your address.'; }
+    }, () => { status.textContent = 'Location permission denied. Please type your address instead.'; });
+  }
+
+  async function _saveSetupAddress(street, city, parish, lat, lng) {
+    const status = document.getElementById('setupStatus');
+    status.textContent = 'Saving your address…';
+    try {
+      const res  = await apiFetch('/user/addresses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ street, city, parish, latitude: lat, longitude: lng, is_primary: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) { status.textContent = data.error || 'Could not save address.'; return; }
+      status.textContent = 'Address saved. Loading your dashboard…';
+      // Reload home screen — it will now see the address and show the dashboard
+      setTimeout(() => loadHome(), 800);
+    } catch { status.textContent = 'Network error. Please try again.'; }
+  }
+
+  // ── Address autocomplete (Nominatim / OpenStreetMap) ─────────────────────────
+  let _addrDebounce = null;
+
+  function onAddrSearchInput(val) {
+    clearTimeout(_addrDebounce);
+    const dropdown = document.getElementById('addrDropdown');
+    if (!val || val.length < 3) { dropdown.style.display = 'none'; return; }
+    _addrDebounce = setTimeout(() => searchAddress(val), 350);
+  }
+
+  async function searchAddress(query) {
+    const dropdown = document.getElementById('addrDropdown');
+    dropdown.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">Searching…</div>';
+    dropdown.style.display = 'block';
+    try {
+      // Nominatim geocoding — restrict to Jamaica for relevant results
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ', Jamaica')}&format=json&addressdetails=1&limit=5&countrycodes=jm`;
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+      const results = await res.json();
+
+      if (!results.length) {
+        dropdown.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">No results found. Try a street name or community.</div>';
+        return;
+      }
+
+      dropdown.innerHTML = results.map((r, i) => {
+        const a    = r.address || {};
+        const main = [a.road, a.neighbourhood, a.suburb, a.town, a.city].filter(Boolean).join(', ') || r.display_name.split(',')[0];
+        const sub  = [a.city || a.town || a.village, a.county, 'Jamaica'].filter(Boolean).join(', ');
+        return `<div class="addr-suggestion" onclick="selectAddrSuggestion(${i})">
+          <div class="addr-suggestion-main">${main}</div>
+          <div class="addr-suggestion-sub">${sub}</div>
+        </div>`;
+      }).join('');
+
+      // Stash results for selection
+      window._addrResults = results;
+    } catch {
+      dropdown.innerHTML = '<div style="padding:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)">Could not reach geocoding service. Check connection.</div>';
+    }
+  }
+
+  async function selectAddrSuggestion(idx) {
+    const r   = window._addrResults?.[idx];
+    if (!r) return;
+
+    const a       = r.address || {};
+    const street  = [a.house_number, a.road].filter(Boolean).join(' ') || r.display_name.split(',')[0];
+    const city    = a.city || a.town || a.village || a.neighbourhood || 'Kingston';
+    const parish  = a.county || a.state || '';
+    const lat     = parseFloat(r.lat);
+    const lng     = parseFloat(r.lon);
+
+    closeAddrDropdown();
+    document.getElementById('addrSearchInput').value = `${street}, ${city}`;
+
+    const toast = document.getElementById('requestToast');
+    showMsg(toast, 'Saving address…', 'info');
+
+    try {
+      const res  = await apiFetch('/user/addresses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ street, city, parish, latitude: lat, longitude: lng, is_primary: false }),
+      });
+      const data = await res.json();
+      if (!res.ok) { showMsg(toast, data.error || 'Could not save address.', 'error'); return; }
+
+      // Select the new address
+      // Add to both address dropdowns and select immediately
+      ['reqAddressSelect', 'scanAddressSelect'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (sel) {
+          const opt = document.createElement('option');
+          opt.value = data.address_id;
+          opt.textContent = `${street}, ${city}`;
+          sel.appendChild(opt);
+          sel.value = data.address_id;
+        }
+      });
+      document.getElementById('reqAddressId').value = data.address_id;
+      document.getElementById('addrSearchInput').value = '';
+      toast.classList.add('hidden');
+    } catch {
+      showMsg(toast, 'Network error.', 'error');
+    }
+  }
+
+  function closeAddrDropdown() {
+    const d = document.getElementById('addrDropdown');
+    if (d) d.style.display = 'none';
+  }
+
+  async function useMyLocationForAddress() {
+    if (!navigator.geolocation) { alert('Geolocation not available on this device.'); return; }
+    const input = document.getElementById('addrSearchInput');
+    input.value = 'Detecting location…';
+    input.disabled = true;
+
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude;
+      input.disabled = false;
+      try {
+        // Reverse-geocode the GPS coordinates
+        const res  = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, { headers: { 'Accept-Language': 'en' } });
+        const data = await res.json();
+        const a      = data.address || {};
+        const street = [a.house_number, a.road].filter(Boolean).join(' ') || 'Current location';
+        const city   = a.city || a.town || a.village || 'Kingston';
+        const parish = a.county || '';
+
+        input.value = `${street}, ${city}`;
+
+        const toast = document.getElementById('requestToast');
+        showMsg(toast, 'Saving your location…', 'info');
+
+        const saveRes  = await apiFetch('/user/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ street, city, parish, latitude: lat, longitude: lng }),
+        });
+        const saveData = await saveRes.json();
+        if (saveRes.ok) {
+          const newOpt = `<option value="${saveData.address_id}" selected>${street}, ${city}</option>`;
+          // Add to both dropdowns
+          ['reqAddressSelect', 'scanAddressSelect'].forEach(selId => {
+            const sel = document.getElementById(selId);
+            if (sel) {
+              const opt = document.createElement('option');
+              opt.value = saveData.address_id;
+              opt.textContent = `${street}, ${city}`;
+              sel.appendChild(opt);
+              sel.value = saveData.address_id;
+            }
+          });
+          document.getElementById('reqAddressId').value = saveData.address_id;
+          input.value = '';
+          toast.classList.add('hidden');
+        } else {
+          showMsg(toast, saveData.error || 'Could not save location.', 'error');
+        }
+      } catch {
+        input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }
+    }, () => {
+      input.disabled = false;
+      input.value = '';
+      alert('Location permission denied. Please enable location access in your browser settings.');
+    });
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  function showMsg(el, msg, type = 'error') {
+    el.className = `toast toast-${type}`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  // Kick off home
+  onScreenEnter('screen-home');
+</script>
+</body>
+</html>

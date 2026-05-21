@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820"
+     style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0,8 3,0 6" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="820" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="600" y="34" text-anchor="middle" font-size="20" font-weight="600" fill="#111827">Guber waste collection — current system architecture</text>
+  <text x="600" y="56" text-anchor="middle" font-size="12" fill="#6B7280">Flask 3  ·  MySQL 8  ·  TensorFlow / MobileNetV2  ·  Priority-queue scheduling  ·  JWT auth</text>
+
+  <!-- ══════════════════════════════════ CLIENT TIER ══════════════════════════════════ -->
+  <rect x="40" y="70" width="1120" height="126" rx="10" fill="#EDF8F3" stroke="#1D9E75" stroke-width="1"/>
+  <text x="60" y="90" font-size="9" font-weight="600" fill="#1D9E75" letter-spacing="1.5">CLIENT TIER</text>
+
+  <!-- Resident mobile -->
+  <rect x="96" y="96" width="300" height="80" rx="8" fill="#FFFFFF" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="246" y="121" text-anchor="middle" font-size="13" font-weight="500" fill="#111827">Resident mobile app</text>
+  <text x="246" y="140" text-anchor="middle" font-size="10.5" fill="#6B7280">iOS · Android · 375 px viewport</text>
+  <text x="246" y="157" text-anchor="middle" font-size="10.5" fill="#6B7280">Pickup requests · Notifications · Bin scan</text>
+
+  <!-- Admin web -->
+  <rect x="450" y="96" width="300" height="80" rx="8" fill="#FFFFFF" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="600" y="121" text-anchor="middle" font-size="13" font-weight="500" fill="#111827">Admin web dashboard</text>
+  <text x="600" y="140" text-anchor="middle" font-size="10.5" fill="#6B7280">Browser · 1280 px viewport</text>
+  <text x="600" y="157" text-anchor="middle" font-size="10.5" fill="#6B7280">Dispatch · Reports · Configuration</text>
+
+  <!-- Driver mobile -->
+  <rect x="804" y="96" width="300" height="80" rx="8" fill="#FFFFFF" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="954" y="121" text-anchor="middle" font-size="13" font-weight="500" fill="#111827">Driver mobile app</text>
+  <text x="954" y="140" text-anchor="middle" font-size="10.5" fill="#6B7280">iOS · Android · 375 px viewport</text>
+  <text x="954" y="157" text-anchor="middle" font-size="10.5" fill="#6B7280">Active route · Trip log · Incident report</text>
+
+  <!-- Connector: client → api -->
+  <line x1="246" y1="176" x2="246" y2="246" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="600" y1="176" x2="600" y2="246" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="954" y1="176" x2="954" y2="246" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="494" y="204" width="212" height="18" rx="4" fill="#F3F4F6"/>
+  <text x="600" y="217" text-anchor="middle" font-size="10" fill="#6B7280">HTTPS · REST · JSON</text>
+
+  <!-- ══════════════════════════════════ API TIER ══════════════════════════════════ -->
+  <rect x="40" y="248" width="1120" height="364" rx="10" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="60" y="268" font-size="9" font-weight="600" fill="#6B7280" letter-spacing="1.5">API TIER</text>
+  <text x="600" y="290" text-anchor="middle" font-size="13" font-weight="500" fill="#374151">Flask application server  ·  run.py  →  create_app()</text>
+
+  <!-- Row 1: JWT auth -->
+  <rect x="60" y="298" width="282" height="104" rx="8" fill="#EDF8F3" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="201" y="320" text-anchor="middle" font-size="12" font-weight="500" fill="#1D9E75">JWT auth layer</text>
+  <text x="201" y="338" text-anchor="middle" font-size="10.5" fill="#374151">@auth_required · @admin_required</text>
+  <text x="201" y="354" text-anchor="middle" font-size="10.5" fill="#374151">HS256 · 24-hour expiry</text>
+  <text x="201" y="370" text-anchor="middle" font-size="10.5" fill="#374151">Roles: resident · admin · driver</text>
+  <text x="201" y="390" text-anchor="middle" font-size="10" fill="#9CA3AF">auth.py</text>
+
+  <!-- Row 1: Route handlers -->
+  <rect x="362" y="298" width="456" height="104" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="590" y="320" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Route handlers</text>
+  <text x="590" y="338" text-anchor="middle" font-size="10.5" fill="#374151">POST /api/auth/login  ·  GET /api/health</text>
+  <text x="590" y="354" text-anchor="middle" font-size="10.5" fill="#374151">POST /api/request-pickup  ·  POST /api/bin-scan</text>
+  <text x="590" y="370" text-anchor="middle" font-size="10.5" fill="#374151">GET /api/schedule  ·  GET /api/notifications  ·  GET /api/zones</text>
+  <text x="590" y="390" text-anchor="middle" font-size="10" fill="#9CA3AF">POST /api/admin/*  ·  GET /api/reports/*  ·  routes.py</text>
+
+  <!-- Row 1: DB pool -->
+  <rect x="838" y="298" width="282" height="104" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="979" y="320" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">DB connection pool</text>
+  <text x="979" y="338" text-anchor="middle" font-size="10.5" fill="#374151">mysql-connector-python</text>
+  <text x="979" y="354" text-anchor="middle" font-size="10.5" fill="#374151">Context-managed cursors</text>
+  <text x="979" y="370" text-anchor="middle" font-size="10.5" fill="#374151">Auto-rollback on exception</text>
+  <text x="979" y="390" text-anchor="middle" font-size="10" fill="#9CA3AF">pool_size=10  ·  database.py</text>
+
+  <!-- Row 2: Scheduling engine -->
+  <rect x="60" y="420" width="360" height="172" rx="8" fill="#EDF8F3" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="240" y="443" text-anchor="middle" font-size="12" font-weight="500" fill="#1D9E75">Scheduling engine</text>
+  <text x="240" y="461" text-anchor="middle" font-size="10.5" fill="#374151">Priority queue  (max-heap · heapq)</text>
+  <text x="240" y="477" text-anchor="middle" font-size="10.5" fill="#374151">Zone-based default schedule</text>
+  <text x="240" y="493" text-anchor="middle" font-size="10.5" fill="#374151">Haversine nearest-truck routing</text>
+  <text x="240" y="509" text-anchor="middle" font-size="10.5" fill="#374151">Community threshold triggering  (default 10)</text>
+  <text x="240" y="525" text-anchor="middle" font-size="10.5" fill="#374151">Admin manual override  ·  30 stops / route</text>
+  <text x="240" y="541" text-anchor="middle" font-size="10.5" fill="#374151">Dispatch notifications on route create</text>
+  <text x="240" y="580" text-anchor="middle" font-size="10" fill="#9CA3AF">scheduler.py</text>
+
+  <!-- Row 2: Bin classifier -->
+  <rect x="440" y="420" width="340" height="172" rx="8" fill="#EDF8F3" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="610" y="443" text-anchor="middle" font-size="12" font-weight="500" fill="#1D9E75">Bin classifier</text>
+  <text x="610" y="461" text-anchor="middle" font-size="10.5" fill="#374151">MobileNetV2  (ImageNet pretrained)</text>
+  <text x="610" y="477" text-anchor="middle" font-size="10.5" fill="#374151">3 classes: not_full · full · overflowing</text>
+  <text x="610" y="493" text-anchor="middle" font-size="10.5" fill="#374151">Fill level  0–100 %  +  confidence score</text>
+  <text x="610" y="509" text-anchor="middle" font-size="10.5" fill="#374151">Two-phase fine-tuning pipeline</text>
+  <text x="610" y="525" text-anchor="middle" font-size="10.5" fill="#374151">Singleton predictor  (thread-safe)</text>
+  <text x="610" y="541" text-anchor="middle" font-size="10.5" fill="#374151">DB trigger backup: auto-creates request</text>
+  <text x="610" y="580" text-anchor="middle" font-size="10" fill="#9CA3AF">model/  (bin_classifier.py · train.py · predict.py)</text>
+
+  <!-- Row 2: Notification service -->
+  <rect x="800" y="420" width="320" height="172" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="960" y="443" text-anchor="middle" font-size="12" font-weight="500" fill="#374151">Notification service</text>
+  <text x="960" y="461" text-anchor="middle" font-size="10.5" fill="#374151">truck_dispatched  alerts</text>
+  <text x="960" y="477" text-anchor="middle" font-size="10.5" fill="#374151">Pickup confirmation</text>
+  <text x="960" y="493" text-anchor="middle" font-size="10.5" fill="#374151">Bin scan result alert</text>
+  <text x="960" y="509" text-anchor="middle" font-size="10.5" fill="#374151">In-app — persisted to DB</text>
+  <text x="960" y="525" text-anchor="middle" font-size="10.5" fill="#374151">FCM token column present</text>
+  <text x="960" y="541" text-anchor="middle" font-size="10.5" fill="#374151">5 notification types defined</text>
+  <text x="960" y="580" text-anchor="middle" font-size="10" fill="#9CA3AF">embedded in scheduler.py + routes.py</text>
+
+  <!-- Connector: api → data -->
+  <line x1="600" y1="612" x2="600" y2="658" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="490" y="628" width="220" height="18" rx="4" fill="#F3F4F6"/>
+  <text x="600" y="641" text-anchor="middle" font-size="10" fill="#6B7280">mysql-connector-python</text>
+
+  <!-- ══════════════════════════════════ DATA TIER ══════════════════════════════════ -->
+  <rect x="40" y="660" width="1120" height="148" rx="10" fill="#EDF8F3" stroke="#1D9E75" stroke-width="1"/>
+  <text x="60" y="680" font-size="9" font-weight="600" fill="#1D9E75" letter-spacing="1.5">DATA TIER</text>
+
+  <rect x="90" y="686" width="1020" height="112" rx="8" fill="#FFFFFF" stroke="#1D9E75" stroke-width="1.5"/>
+  <text x="600" y="710" text-anchor="middle" font-size="13" font-weight="500" fill="#111827">MySQL 8  —  garbage_collection_db</text>
+  <text x="600" y="730" text-anchor="middle" font-size="10.5" fill="#374151">users  ·  addresses  ·  trucks  ·  zones  ·  zone_schedule  ·  pickup_requests</text>
+  <text x="600" y="748" text-anchor="middle" font-size="10.5" fill="#374151">routes  ·  route_stops  ·  notifications  ·  bin_scans  ·  waste_categories</text>
+  <text x="600" y="766" text-anchor="middle" font-size="10" fill="#9CA3AF">DB trigger: trg_bin_scan_create_request  ·  Composite indexes on date, status, zone_id, user_id</text>
+  <text x="600" y="786" text-anchor="middle" font-size="10" fill="#9CA3AF">InnoDB  ·  utf8mb4_unicode_ci  ·  Connection pool  (pool_size=10)</text>
+
+</svg>

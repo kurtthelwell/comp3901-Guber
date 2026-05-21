@@ -1,0 +1,91 @@
+
+[train] Loading datasets from './data/bins'...
+Found 900 files belonging to 3 classes.
+Found 180 files belonging to 3 classes.
+[train] Computing class weights...
+        class weights: {0: np.float64(1.0), 1: np.float64(1.0), 2: np.float64(1.0)}
+
+[Phase 1] Feature extraction — 10 epochs max
+  Model: "bin_classifier"
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ image_input (InputLayer)        │ (None, 224, 224, 3)    │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ mobilenetv2_1.00_224            │ (None, 7, 7, 1280)     │     2,257,984 │
+│ (Functional)                    │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ gap (GlobalAveragePooling2D)    │ (None, 1280)           │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 256)            │       327,936 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ bn_1 (BatchNormalization)       │ (None, 256)            │         1,024 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ drop_1 (Dropout)                │ (None, 256)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_2 (Dense)                 │ (None, 128)            │        32,896 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ bn_2 (BatchNormalization)       │ (None, 128)            │           512 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ drop_2 (Dropout)                │ (None, 128)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ predictions (Dense)             │ (None, 3)              │           387 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 2,620,739 (10.00 MB)
+ Trainable params: 361,987 (1.38 MB)
+ Non-trainable params: 2,258,752 (8.62 MB)
+
+Epoch 1/10
+29/29 - 8s - 283ms/step - accuracy: 0.9278 - loss: 0.2019 - val_accuracy: 1.0000 - val_loss: 0.0179
+Epoch 2/10
+29/29 - 5s - 180ms/step - accuracy: 0.9967 - loss: 0.0131 - val_accuracy: 1.0000 - val_loss: 0.0045
+Epoch 3/10
+29/29 - 5s - 179ms/step - accuracy: 0.9989 - loss: 0.0089 - val_accuracy: 1.0000 - val_loss: 0.0019
+Epoch 4/10
+29/29 - 5s - 184ms/step - accuracy: 0.9978 - loss: 0.0079 - val_accuracy: 1.0000 - val_loss: 0.0011
+Epoch 4: early stopping
+Restoring model weights from the end of the best epoch: 1.
+
+[Phase 2] Fine-tuning — 20 epochs max
+Epoch 1/20
+
+Epoch 1: val_accuracy improved from None to 1.00000, saving model to model/bin_classifier_best.keras
+
+Epoch 1: finished saving model to model/bin_classifier_best.keras
+29/29 - 11s - 387ms/step - accuracy: 0.9789 - loss: 0.0707 - val_accuracy: 1.0000 - val_loss: 0.0067
+Epoch 2/20
+
+Epoch 2: val_accuracy did not improve from 1.00000
+29/29 - 7s - 228ms/step - accuracy: 0.9867 - loss: 0.0439 - val_accuracy: 1.0000 - val_loss: 0.0091
+Epoch 3/20
+
+Epoch 3: val_accuracy did not improve from 1.00000
+29/29 - 7s - 235ms/step - accuracy: 0.9922 - loss: 0.0364 - val_accuracy: 0.9944 - val_loss: 0.0154
+Epoch 4/20
+
+Epoch 4: val_accuracy did not improve from 1.00000
+29/29 - 6s - 220ms/step - accuracy: 0.9978 - loss: 0.0253 - val_accuracy: 0.9944 - val_loss: 0.0152
+Epoch 5/20
+
+Epoch 5: val_accuracy did not improve from 1.00000
+29/29 - 6s - 220ms/step - accuracy: 0.9967 - loss: 0.0241 - val_accuracy: 0.9944 - val_loss: 0.0153
+Epoch 6/20
+
+Epoch 6: val_accuracy did not improve from 1.00000
+29/29 - 6s - 223ms/step - accuracy: 0.9889 - loss: 0.0267 - val_accuracy: 0.9944 - val_loss: 0.0180
+Epoch 6: early stopping
+Restoring model weights from the end of the best epoch: 1.
+
+[train] Model saved to 'model/bin_classifier.keras'
+
+[train] Generating classification report on validation set...
+              precision    recall  f1-score   support
+
+    not_full     1.0000    1.0000    1.0000        60
+        full     1.0000    1.0000    1.0000        60
+ overflowing     1.0000    1.0000    1.0000        60
+
+    accuracy                         1.0000       180
+   macro avg     1.0000    1.0000    1.0000       180
+weighted avg     1.0000    1.0000    1.0000       180
+

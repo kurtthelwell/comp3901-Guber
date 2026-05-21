@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guber — Admin</title>
+  <link rel="stylesheet" href="../css/design-system.css?v=620700">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin:0; overflow:hidden; background:var(--color-surface); }
+
+    /* ─── Sidebar ─── */
+    .sidebar-section-label {
+      font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.1em;
+      color:var(--color-text-tertiary); padding:var(--sp-4) var(--sp-4) var(--sp-1);
+    }
+    .sidebar-divider { border:none; border-top:1px solid var(--color-border); margin:var(--sp-3) var(--sp-4); }
+
+    /* ─── Stat cards ─── */
+    .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:var(--sp-3); margin-bottom:var(--sp-5); }
+    @media(max-width:1100px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+    .kpi-card { background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:var(--sp-4); }
+    .kpi-value { font-size:28px; font-weight:800; letter-spacing:-0.03em; line-height:1; margin-bottom:4px; }
+    .kpi-label { font-size:var(--text-xs); color:var(--color-text-secondary); font-weight:600; }
+
+    /* ─── Threshold alert banner ─── */
+    .alert-banner {
+      background:#fef2f2; border:1px solid #fecaca; border-radius:var(--radius-lg);
+      padding:var(--sp-4); margin-bottom:var(--sp-4);
+    }
+    .alert-banner-title { font-size:var(--text-sm); font-weight:700; color:#c62828; margin-bottom:var(--sp-3); }
+    .alert-item { display:flex; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-3) 0; border-bottom:1px solid #fecaca; }
+    .alert-item:last-child { border-bottom:none; padding-bottom:0; }
+
+    /* ─── Community backlog rows ─── */
+    .community-row {
+      display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-4) var(--sp-5);
+      border-bottom:1px solid var(--color-border); cursor:pointer; transition:background .15s;
+    }
+    .community-row:hover { background:var(--color-surface); }
+    .community-row:last-child { border-bottom:none; }
+
+    /* ─── Approval cards ─── */
+    .approval-community-header {
+      display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-4) var(--sp-5);
+      background:var(--color-surface); border-bottom:1px solid var(--color-border);
+      position:sticky; top:0; z-index:2;
+    }
+    .special-card {
+      background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg);
+      margin:var(--sp-4) var(--sp-5); overflow:hidden;
+      display:flex; align-items:stretch; gap:0;
+    }
+    .special-card-img-wrap {
+      width:120px; flex-shrink:0;
+      border-right:1px solid var(--color-border);
+      background:var(--color-surface);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .special-card-img { width:120px; height:100%; min-height:120px; object-fit:cover; display:block; }
+    .special-card-img-none {
+      width:120px; min-height:120px; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:var(--sp-2);
+      color:var(--color-text-tertiary); font-size:var(--text-xs); text-align:center; padding:var(--sp-3);
+    }
+    .special-card-content { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .special-card-header { padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--color-border); }
+    .special-card-body { padding:var(--sp-3) var(--sp-4); flex:1; }
+    .desc-block {
+      background:var(--color-surface); border-left:3px solid #f57c00;
+      padding:var(--sp-3) var(--sp-4); border-radius:0 var(--radius) var(--radius) 0;
+      font-size:var(--text-sm); color:var(--color-text); line-height:1.5; margin-bottom:var(--sp-3);
+    }
+
+    /* ─── Operations step labels ─── */
+    .step-card {
+      background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg);
+      padding:var(--sp-5); margin-bottom:var(--sp-4);
+    }
+    .step-num {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:24px; height:24px; border-radius:50%; background:var(--color-primary);
+      color:#fff; font-size:12px; font-weight:700; flex-shrink:0; margin-right:var(--sp-2);
+    }
+    .step-title { font-size:var(--text-base); font-weight:700; color:var(--color-text); display:flex; align-items:center; margin-bottom:var(--sp-2); }
+    .step-desc { font-size:var(--text-xs); color:var(--color-text-secondary); margin-bottom:var(--sp-4); line-height:1.5; }
+    .dispatch-actions { display:flex; gap:var(--sp-3); flex-wrap:wrap; }
+
+    /* ─── Fleet sub-tabs ─── */
+    .fleet-tabs { display:flex; border-bottom:2px solid var(--color-border); margin-bottom:var(--sp-4); }
+    .fleet-tab {
+      padding:var(--sp-3) var(--sp-4); font-size:var(--text-sm); font-weight:600;
+      color:var(--color-text-secondary); cursor:pointer; border-bottom:2px solid transparent;
+      margin-bottom:-2px; background:none; border-top:none; border-left:none; border-right:none;
+      font-family:var(--font-sans); transition:color .15s;
+    }
+    .fleet-tab.active { color:var(--color-primary); border-bottom-color:var(--color-primary); }
+    #fleetMap { width:100%; height:320px; border-radius:var(--radius-lg); overflow:hidden; z-index:0; margin-bottom:var(--sp-4); }
+
+    /* ─── Truck status cards ─── */
+    .truck-card {
+      display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-4) var(--sp-5);
+      border-bottom:1px solid var(--color-border); background:#fff;
+    }
+    .truck-card:last-child { border-bottom:none; }
+    .truck-status-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .truck-card-body { flex:1; min-width:0; }
+    .truck-card-name { font-size:var(--text-sm); font-weight:700; color:var(--color-text); }
+    .truck-card-meta { font-size:var(--text-xs); color:var(--color-text-secondary); margin-top:2px; }
+
+    /* ─── Management rows ─── */
+    .mgmt-row { display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-4) var(--sp-5); border-bottom:1px solid var(--color-border); }
+    .mgmt-row:last-child { border-bottom:none; }
+    .mgmt-body { flex:1; min-width:0; }
+    .mgmt-name { font-size:var(--text-sm); font-weight:600; color:var(--color-text); }
+    .mgmt-meta { font-size:var(--text-xs); color:var(--color-text-secondary); margin-top:2px; }
+    .add-form-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:var(--sp-5); }
+    .add-form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:var(--sp-3); margin-bottom:var(--sp-4); }
+
+    /* ─── Incidents ─── */
+    .incident-card {
+      background:#fff; border-left:3px solid #ef4444; border-radius:0 var(--radius-lg) var(--radius-lg) 0;
+      padding:var(--sp-4); margin-bottom:var(--sp-3); border-top:1px solid var(--color-border);
+      border-right:1px solid var(--color-border); border-bottom:1px solid var(--color-border);
+    }
+    .incident-card.resolved { border-left-color:#22c55e; opacity:.7; }
+
+    /* ─── Reports ─── */
+    .report-tabs { display:flex; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:var(--sp-5); overflow-x:auto; }
+    .report-tab {
+      padding:var(--sp-3) var(--sp-4); font-size:var(--text-sm); font-weight:600;
+      color:var(--color-text-secondary); cursor:pointer; border-bottom:2px solid transparent;
+      margin-bottom:-2px; background:none; border-top:none; border-left:none; border-right:none;
+      font-family:var(--font-sans); white-space:nowrap;
+    }
+    .report-tab.active { color:var(--color-primary); border-bottom-color:var(--color-primary); }
+    .inline-bar { height:6px; background:var(--color-surface); border-radius:var(--radius-full); overflow:hidden; margin-top:4px; }
+    .inline-bar-fill { height:100%; border-radius:var(--radius-full); background:var(--color-primary); }
+
+    /* ─── Badges + pills ─── */
+    .nav-badge { display:inline-block; background:var(--color-danger); color:#fff; border-radius:var(--radius-full); font-size:9px; font-weight:700; padding:1px 5px; margin-left:4px; line-height:1.4; vertical-align:middle; }
+    .wt-pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:10px; font-weight:700; text-transform:capitalize; }
+
+    /* ─── Emergency button ─── */
+    .btn-emergency { background:#dc2626; color:#fff; border:none; border-radius:var(--radius); padding:var(--sp-2) var(--sp-4); font-size:var(--text-sm); font-weight:700; cursor:pointer; font-family:var(--font-sans); }
+    .btn-emergency:hover { background:#b91c1c; }
+
+    /* ─── Override form ─── */
+    .override-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--sp-4); margin-bottom:var(--sp-4); }
+    @media(max-width:768px) { .override-grid { grid-template-columns:1fr; } }
+
+    /* ─── Charts ─── */
+    .chart-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:var(--sp-4); margin-bottom:var(--sp-5); }
+    @media(max-width:900px) { .chart-grid { grid-template-columns:1fr; } }
+    .chart-card { background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:var(--sp-4); padding-bottom:var(--sp-6); height:240px; }
+    .chart-card canvas { max-height:180px; }
+    .chart-title { font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--color-text-secondary); margin-bottom:var(--sp-3); }
+
+    /* ─── Settings ─── */
+    .settings-section { margin-bottom:var(--sp-6); }
+    .settings-section h3 { font-size:var(--text-base); font-weight:700; margin-bottom:var(--sp-1); }
+    .settings-section .desc { font-size:var(--text-sm); color:var(--color-text-secondary); margin-bottom:var(--sp-4); line-height:1.5; }
+    .cat-row { display:flex; align-items:center; gap:var(--sp-3); padding:10px 0; border-bottom:1px solid var(--color-border); }
+    .cat-row:last-child { border-bottom:none; }
+
+    /* ─── Community detail modal ─── */
+    .comm-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:300; display:flex; align-items:flex-end; justify-content:center; }
+    .comm-modal { background:#fff; width:100%; max-width:680px; max-height:92dvh; border-radius:var(--radius-xl) var(--radius-xl) 0 0; display:flex; flex-direction:column; overflow:hidden; }
+    @media(min-width:700px) { .comm-modal-overlay { align-items:center; } .comm-modal { border-radius:var(--radius-xl); max-height:88dvh; } }
+    .comm-modal-header { padding:var(--sp-5) var(--sp-5) var(--sp-4); border-bottom:1px solid var(--color-border); display:flex; align-items:flex-start; justify-content:space-between; flex-shrink:0; }
+    .comm-modal-body { overflow-y:auto; flex:1; }
+    .req-group { border-bottom:2px solid var(--color-surface); padding:var(--sp-4) var(--sp-5); }
+    .req-group:last-child { border-bottom:none; }
+    .req-group-addr { font-size:var(--text-sm); font-weight:700; color:var(--color-text); margin-bottom:var(--sp-1); }
+    .req-group-resident { font-size:var(--text-xs); color:var(--color-text-secondary); margin-bottom:var(--sp-3); display:flex; gap:var(--sp-3); flex-wrap:wrap; }
+    .req-item { background:var(--color-surface); border-radius:var(--radius-lg); padding:var(--sp-3) var(--sp-4); margin-bottom:var(--sp-3); }
+    .req-item:last-child { margin-bottom:0; }
+    .scan-thumb { display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-3) var(--sp-4); background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); margin-bottom:var(--sp-3); }
+    .scan-thumb img { width:64px; height:64px; object-fit:cover; border-radius:var(--radius); flex-shrink:0; border:1px solid var(--color-border); }
+    .scan-thumb-noimg { width:64px; height:64px; background:var(--color-surface); border-radius:var(--radius); flex-shrink:0; border:1px solid var(--color-border); display:flex; align-items:center; justify-content:center; color:var(--color-text-tertiary); font-size:var(--text-xl); }
+
+    /* ─── Mobile nav ─── */
+    @media(max-width:1024px) {
+      body { overflow:auto; }
+      .admin-layout { flex-direction:column; height:auto; }
+      .sidebar { display:none; }
+      .main-content { overflow:visible; }
+      .main-header { height:auto; min-height:60px; flex-wrap:wrap; padding:var(--sp-3) var(--sp-4); gap:var(--sp-2); }
+      .main-body { padding:var(--sp-4); overflow:visible; padding-bottom:80px; }
+      .kpi-grid { grid-template-columns:repeat(2,1fr); }
+      .admin-mobile-nav { display:flex; position:fixed; bottom:0; left:0; right:0; height:64px; background:#fff; border-top:1px solid var(--color-border); z-index:100; }
+    }
+    @media(min-width:1025px) { .admin-mobile-nav { display:none !important; } }
+    .admin-mobile-nav .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:10px; font-weight:500; color:var(--color-text-secondary); background:none; border:none; padding:0; cursor:pointer; font-family:var(--font-sans); }
+    .admin-mobile-nav .nav-item.active { color:var(--color-primary); }
+    .admin-mobile-nav .nav-item svg { width:20px; height:20px; stroke-width:1.75; }
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+
+  <!-- ════════ SIDEBAR ════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div style="width:32px;height:32px;background:var(--color-primary-light);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#trash"/></svg>
+      </div>
+      <span class="brand-wordmark">Guber</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="sidebar-nav-item active" onclick="showPanel('dashboard',this)">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#grid"/></svg>
+        Dashboard
+      </button>
+      <button class="sidebar-nav-item" onclick="showPanel('approvals',this)">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#check-circle"/></svg>
+        Approvals <span class="nav-badge" id="pendingBadge" style="display:none">0</span>
+      </button>
+      <button class="sidebar-nav-item" onclick="showPanel('operations',this)">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+        Operations
+      </button>
+      <button class="sidebar-nav-item" onclick="showPanel('fleet',this)">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Fleet <span class="nav-badge" id="incidentBadge" style="display:none;background:#f59e0b">!</span>
+      </button>
+      <button class="sidebar-nav-item" onclick="showPanel('reports',this)">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bar-chart"/></svg>
+        Reports
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" id="adminName">Admin</div>
+      <button class="btn btn-ghost btn-sm w-full" onclick="showPanel('settings',document.querySelector('.sidebar-footer .settings-btn'))" style="justify-content:flex-start;gap:var(--sp-2)">
+        <svg class="icon" style="width:15px;height:15px" aria-hidden="true"><use href="/icons/sprite.svg#settings"/></svg>
+        Settings
+      </button>
+      <button class="btn btn-ghost btn-sm w-full" onclick="logout()" style="justify-content:flex-start;gap:var(--sp-2)">
+        <svg class="icon" style="width:15px;height:15px" aria-hidden="true"><use href="/icons/sprite.svg#log-out"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <!-- ════════ MAIN ════════ -->
+  <main class="main-content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="panel-dashboard" class="panel active">
+      <div class="main-header">
+        <h1>Dashboard</h1>
+        <div style="display:flex;align-items:center;gap:var(--sp-3)">
+          <span id="dashUpdatedAt" style="font-size:var(--text-xs);color:var(--color-text-tertiary)"></span>
+          <button class="btn btn-secondary btn-sm gap-2" onclick="loadDashboard()">
+            <svg class="icon" style="width:13px;height:13px" aria-hidden="true"><use href="/icons/sprite.svg#refresh"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div class="main-body">
+
+        <!-- Threshold alerts -->
+        <div id="alertsCard" style="display:none" class="alert-banner mb-5">
+          <div class="alert-banner-title">Communities have reached the dispatch threshold — admin approval needed</div>
+          <div id="alertsList"></div>
+          <button class="btn btn-ghost btn-sm mt-3" onclick="markAlertsRead()" style="font-size:var(--text-xs)">Dismiss all</button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value" id="kpiPending" style="color:var(--color-warning)">—</div>
+            <div class="kpi-label">Awaiting approval</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="kpiRoutes">—</div>
+            <div class="kpi-label">Routes today</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="kpiOnRoute" style="color:var(--color-primary)">—</div>
+            <div class="kpi-label">Trucks on route</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="kpiIncidents" style="color:var(--color-danger)">—</div>
+            <div class="kpi-label">Open incidents</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid">
+          <div class="chart-card"><div class="chart-title">Pending requests by waste type</div><canvas id="wasteTypeChart"></canvas></div>
+          <div class="chart-card"><div class="chart-title">Fleet status</div><canvas id="fleetStatusChart"></canvas></div>
+        </div>
+
+        <!-- Community backlog -->
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between">
+            <span class="card-title">Community backlog</span>
+            <span style="font-size:var(--text-xs);color:var(--color-text-secondary)">Click any row to review requests</span>
+          </div>
+          <div id="dashCommunityList"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── APPROVALS ── -->
+    <div id="panel-approvals" class="panel">
+      <div class="main-header">
+        <h1>Approvals</h1>
+        <div style="display:flex;gap:var(--sp-2)">
+          <button class="btn btn-secondary btn-sm" onclick="loadApprovals()">Refresh</button>
+        </div>
+      </div>
+      <div class="main-body" style="padding:0">
+        <div id="approvalsToast" style="margin:var(--sp-4) var(--sp-5) 0" class="hidden"></div>
+
+        <!-- Tabs -->
+        <div style="display:flex;border-bottom:2px solid var(--color-border);padding:0 var(--sp-5)">
+          <button class="fleet-tab active" id="tab-general" onclick="switchApprovalTab('general',this)" style="padding:var(--sp-3) var(--sp-2);margin-right:var(--sp-4)">
+            General Waste <span class="nav-badge" id="genBadge" style="display:none;background:#1565c0">0</span>
+          </button>
+          <button class="fleet-tab" id="tab-special" onclick="switchApprovalTab('special',this)" style="padding:var(--sp-3) var(--sp-2)">
+            Special Requests <span class="nav-badge" id="spBadge" style="display:none;background:#e65100">0</span>
+          </button>
+        </div>
+
+        <!-- General waste: community-grouped -->
+        <div id="approvals-general">
+          <div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div>
+        </div>
+
+        <!-- Special requests: individual cards -->
+        <div id="approvals-special" style="display:none">
+          <div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── OPERATIONS ── -->
+    <div id="panel-operations" class="panel">
+      <div class="main-header"><h1>Operations</h1></div>
+      <div class="main-body">
+        <div id="opsToast" class="hidden mb-4"></div>
+
+        <!-- Step 1: Dispatch -->
+        <div class="step-card">
+          <div class="step-title"><span class="step-num">1</span> Dispatch trucks</div>
+          <div class="step-desc">
+            <strong>Generate default schedule</strong> — creates one route per active zone based on the weekly template. Run every morning.<br>
+            <strong>Run priority dispatch</strong> — dispatches trucks to communities whose <em>approved</em> requests meet the threshold.<br>
+            <strong>Emergency dispatch</strong> — bypasses all approvals and thresholds. Use for disasters and breakdowns.
+          </div>
+          <div class="dispatch-actions">
+            <button class="btn btn-secondary" onclick="triggerDefaultSchedule()">Generate default schedule</button>
+            <button class="btn btn-primary" onclick="triggerScheduler()">Run priority dispatch</button>
+            <button class="btn-emergency" onclick="openEmergencyModal()">Emergency dispatch</button>
+          </div>
+          <div id="approvedReadyMsg" style="margin-top:var(--sp-3);font-size:var(--text-xs);color:var(--color-text-secondary)"></div>
+        </div>
+
+        <!-- Step 2: Active routes -->
+        <div class="step-card">
+          <div class="step-title">
+            <span class="step-num">2</span> Active routes
+            <span id="schedLastUpdated" style="font-size:var(--text-xs);color:var(--color-text-tertiary);font-weight:400;margin-left:var(--sp-3)"></span>
+          </div>
+          <div style="display:flex;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-4);flex-wrap:wrap">
+            <input id="schedFilter" type="date" class="form-input" style="width:auto" onchange="loadDispatchSchedule()">
+            <button class="btn btn-ghost btn-sm gap-2" onclick="loadDispatchSchedule()">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="/icons/sprite.svg#refresh"/></svg>
+              Refresh
+            </button>
+          </div>
+          <div id="dispatchSchedule"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+        </div>
+
+        <!-- Step 3: Override — pre-filled by clicking a route row above -->
+        <details class="step-card" id="overrideDetails" style="padding:0;overflow:hidden">
+          <summary style="padding:var(--sp-5);cursor:pointer;list-style:none;display:flex;align-items:center;gap:var(--sp-2);font-weight:700;font-size:var(--text-base)">
+            <span class="step-num">3</span> Manual override
+            <span id="overrideRouteLabel" style="font-weight:400;font-size:var(--text-xs);color:var(--color-text-secondary);margin-left:var(--sp-2)">click a route row to pre-fill</span>
+          </summary>
+          <div style="padding:0 var(--sp-5) var(--sp-5)">
+            <div class="override-grid">
+              <div class="form-group" style="margin:0">
+                <label class="form-label">Action</label>
+                <select id="overrideAction" class="form-select" onchange="onActionChange()">
+                  <option value="assign_truck">Assign truck</option>
+                  <option value="cancel_route">Cancel route</option>
+                  <option value="reschedule">Reschedule</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0">
+                <label class="form-label">Route</label>
+                <select id="overrideRoute" class="form-select">
+                  <option value="">Select a route</option>
+                </select>
+              </div>
+              <div class="form-group" id="truckField" style="margin:0">
+                <label class="form-label">Assign truck</label>
+                <select id="overrideTruck" class="form-select">
+                  <option value="">Select truck</option>
+                </select>
+              </div>
+              <div class="form-group" id="dateField" style="margin:0;display:none">
+                <label class="form-label">New date</label>
+                <input id="overrideDate" type="date" class="form-input">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="submitOverride()">Apply override</button>
+          </div>
+        </details>
+
+        <!-- Emergency modal -->
+        <div id="emergencyModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center">
+          <div style="background:#fff;border-radius:var(--radius-lg);padding:var(--sp-6);width:100%;max-width:440px;margin:var(--sp-4)">
+            <div style="font-size:var(--text-lg);font-weight:700;margin-bottom:var(--sp-1);color:var(--color-danger)">Emergency Dispatch</div>
+            <p style="font-size:var(--text-sm);color:var(--color-text-secondary);margin-bottom:var(--sp-4)">Bypasses approval and threshold. Dispatches the nearest available truck immediately. Use for disasters, backlogs from broken-down trucks, or major events.</p>
+            <div class="form-group">
+              <label class="form-label">Community / city</label>
+              <input id="emergCity" type="text" class="form-input" placeholder="e.g. Kingston">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reason</label>
+              <input id="emergReason" type="text" class="form-input" placeholder="e.g. Hurricane debris, truck breakdown">
+            </div>
+            <div style="display:flex;gap:var(--sp-3);margin-top:var(--sp-4)">
+              <button class="btn-emergency" style="flex:1" onclick="submitEmergencyDispatch()">Dispatch now</button>
+              <button class="btn btn-ghost" onclick="closeEmergencyModal()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FLEET ── -->
+    <div id="panel-fleet" class="panel">
+      <div class="main-header">
+        <h1>Fleet</h1>
+        <button class="btn btn-secondary btn-sm gap-2" onclick="loadFleet()">
+          <svg class="icon" style="width:13px;height:13px" aria-hidden="true"><use href="/icons/sprite.svg#refresh"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="main-body">
+        <div id="fleetToast" class="hidden mb-4"></div>
+
+        <!-- Live map -->
+        <div id="fleetMap"></div>
+
+        <!-- Map legend -->
+        <div style="display:flex;gap:var(--sp-4);margin-bottom:var(--sp-4);flex-wrap:wrap;font-size:var(--text-xs)">
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block"></span>Available</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;display:inline-block"></span>On route</span>
+          <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block"></span>Maintenance</span>
+        </div>
+
+        <!-- Sub-tabs -->
+        <div class="fleet-tabs">
+          <button class="fleet-tab active" onclick="switchFleetTab('status',this)">Live Status</button>
+          <button class="fleet-tab" onclick="switchFleetTab('vehicles',this)">Vehicles</button>
+          <button class="fleet-tab" onclick="switchFleetTab('drivers',this)">Drivers</button>
+          <button class="fleet-tab" onclick="switchFleetTab('incidents',this)">Incidents</button>
+        </div>
+
+        <div id="fleet-status">
+          <div id="fleetList"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+        </div>
+        <div id="fleet-vehicles" style="display:none">
+          <div class="card mb-4" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Fleet roster</span></div>
+            <div id="vehicleList"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+          </div>
+          <div class="add-form-card">
+            <div class="card-title mb-4">Add vehicle</div>
+            <div class="add-form-grid">
+              <div class="form-group" style="margin:0"><label class="form-label">Plate number</label><input id="newTruckPlate" type="text" class="form-input" placeholder="e.g. NSWMA-C03"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Model</label><input id="newTruckModel" type="text" class="form-input" placeholder="e.g. Shacman F3000 Compactor"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Capacity (kg)</label><input id="newTruckCap" type="number" class="form-input" placeholder="e.g. 8000"></div>
+            </div>
+            <button class="btn btn-primary" onclick="addTruck()">Add vehicle</button>
+          </div>
+        </div>
+        <div id="fleet-drivers" style="display:none">
+          <div class="card mb-4" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Driver roster</span></div>
+            <div id="driverList"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+          </div>
+          <div class="add-form-card">
+            <div class="card-title mb-4">Add driver</div>
+            <div class="add-form-grid">
+              <div class="form-group" style="margin:0"><label class="form-label">Full name</label><input id="newDrvName" type="text" class="form-input" placeholder="e.g. Marcus Davis"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Email</label><input id="newDrvEmail" type="email" class="form-input" placeholder="driver@nswma.gov.jm"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Phone</label><input id="newDrvPhone" type="tel" class="form-input" placeholder="876-XXX-XXXX"></div>
+              <div class="form-group" style="margin:0"><label class="form-label">Password</label><input id="newDrvPw" type="password" class="form-input" placeholder="Min. 8 characters"></div>
+            </div>
+            <button class="btn btn-primary" onclick="createDriver()">Create driver</button>
+          </div>
+        </div>
+        <div id="fleet-incidents" style="display:none">
+          <div id="incidentsList"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div id="panel-reports" class="panel">
+      <div class="main-header">
+        <h1>Reports</h1>
+        <div style="display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap">
+          <input id="rptStart" type="date" class="form-input" style="width:auto">
+          <span style="color:var(--color-text-secondary);font-size:var(--text-sm)">to</span>
+          <input id="rptEnd" type="date" class="form-input" style="width:auto">
+          <button class="btn btn-primary btn-sm" onclick="loadActiveReport()">Run</button>
+        </div>
+      </div>
+      <div class="main-body">
+        <div class="report-tabs">
+          <button class="report-tab active" onclick="switchReportTab('collection',this)">Collection Frequency</button>
+          <button class="report-tab" onclick="switchReportTab('requests',this)">Request Log</button>
+          <button class="report-tab" onclick="switchReportTab('backlog',this)">Backlog Alerts</button>
+          <button class="report-tab" onclick="switchReportTab('alerts',this)">Driver Alerts</button>
+          <button class="report-tab" onclick="switchReportTab('wastetype',this)">Waste Type</button>
+        </div>
+        <div id="rpt-collection">
+          <div class="card mb-4" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Collection frequency by community</span></div>
+            <div id="freqTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Average clearance time by waste type</span></div>
+            <div id="clearTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+          </div>
+        </div>
+        <div id="rpt-requests" style="display:none">
+          <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-4);flex-wrap:wrap">
+            <select id="rptReqType" class="form-select" style="width:auto" onchange="loadReportRequests()">
+              <option value="">All waste types</option>
+              <option value="standard">Standard</option>
+              <option value="bulk">Bulk</option>
+              <option value="hazardous">Hazardous</option>
+              <option value="recycling">Recycling</option>
+            </select>
+            <select id="rptReqStatus" class="form-select" style="width:auto" onchange="loadReportRequests()">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden"><div id="reqReportTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div></div>
+        </div>
+        <div id="rpt-backlog" style="display:none">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Community backlog alerts</span></div>
+            <div id="backlogTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+          </div>
+        </div>
+        <div id="rpt-alerts" style="display:none">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Driver incident alerts</span></div>
+            <div id="alertsTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+          </div>
+        </div>
+        <div id="rpt-wastetype" style="display:none">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--color-border)"><span class="card-title">Requests by waste type</span></div>
+            <div id="wasteTypeTable"><div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div id="panel-settings" class="panel">
+      <div class="main-header"><h1>Settings</h1></div>
+      <div class="main-body">
+        <div id="settingsToast" class="hidden mb-4"></div>
+
+        <div class="settings-section">
+          <h3>Dispatch threshold</h3>
+          <p class="desc">How many <strong>approved</strong> pending requests in a community must accumulate before the priority scheduler can dispatch a truck. Admins receive an alert when the total (including unapproved) hits this number.</p>
+          <div style="display:flex;align-items:flex-end;gap:var(--sp-4);flex-wrap:wrap">
+            <div class="form-group" style="margin:0;flex:0 0 220px">
+              <label class="form-label">Threshold (requests)</label>
+              <input id="thresholdVal" type="number" min="1" class="form-input" placeholder="e.g. 10">
+            </div>
+            <button class="btn btn-primary" onclick="saveThreshold()">Update</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Waste categories</h3>
+          <p class="desc">Manage the types of waste residents can request. Bulk and Hazardous require admin approval before dispatch.</p>
+          <div class="card mb-4" style="padding:0 var(--sp-5);overflow:hidden">
+            <div id="catList"><div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div></div>
+          </div>
+          <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
+            <input id="newCatName" type="text" class="form-input" placeholder="Category name" style="flex:1;min-width:160px">
+            <input id="newCatDesc" type="text" class="form-input" placeholder="Description (optional)" style="flex:2;min-width:200px">
+            <button class="btn btn-primary" onclick="addCategory()">Add</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Truck capacity override</h3>
+          <p class="desc">Quickly update a truck's maximum payload capacity.</p>
+          <div style="display:flex;align-items:flex-end;gap:var(--sp-4);flex-wrap:wrap">
+            <div class="form-group" style="margin:0;flex:0 0 160px"><label class="form-label">Truck ID</label><input id="truckIdVal" type="number" class="form-input" placeholder="e.g. 1"></div>
+            <div class="form-group" style="margin:0;flex:0 0 200px"><label class="form-label">Capacity (kg)</label><input id="truckCapVal" type="number" min="0" step="50" class="form-input" placeholder="e.g. 8000"></div>
+            <button class="btn btn-primary" onclick="saveTruckCapacity()">Update</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Mobile bottom nav -->
+<div class="admin-mobile-nav">
+  <button class="nav-item active" onclick="showPanel('dashboard',this)">
+    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#grid"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" onclick="showPanel('approvals',this)">
+    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#check-circle"/></svg>
+    Approvals
+  </button>
+  <button class="nav-item" onclick="showPanel('operations',this)">
+    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck-simple"/></svg>
+    Operations
+  </button>
+  <button class="nav-item" onclick="showPanel('fleet',this)">
+    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+    Fleet
+  </button>
+  <button class="nav-item" onclick="showPanel('reports',this)">
+    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#bar-chart"/></svg>
+    Reports
+  </button>
+</div>
+
+<!-- Community detail modal -->
+<div id="commModalOverlay" class="comm-modal-overlay hidden" onclick="closeCommModal(event)">
+  <div class="comm-modal" onclick="event.stopPropagation()">
+    <div class="comm-modal-header">
+      <div>
+        <div style="font-size:var(--text-lg);font-weight:800;color:var(--color-text)" id="commModalTitle">—</div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:3px" id="commModalSub">—</div>
+      </div>
+      <div style="display:flex;gap:var(--sp-2);align-items:center;margin-left:var(--sp-4);flex-shrink:0">
+        <button class="btn btn-primary btn-sm" id="commModalBulkBtn" onclick="bulkApproveCity()">Approve all & dispatch</button>
+        <button class="icon-btn" onclick="closeCommModal()" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#x"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="comm-modal-body" id="commModalBody">
+      <div style="display:flex;justify-content:center;padding:var(--sp-10)"><span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const token = () => localStorage.getItem('guber_token');
+
+(function() {
+  const user = JSON.parse(localStorage.getItem('guber_user') || '{}');
+  if (!token() || user.role !== 'admin') window.location.href = '../login.html';
+  const el = document.getElementById('adminName');
+  if (el) el.textContent = `Signed in as ${user.name || 'admin'}`;
+})();
+
+function logout() { localStorage.clear(); window.location.href = '../login.html'; }
+
+// ── Panel navigation ─────────────────────────────────────────────────────────
+let activePanel = 'dashboard';
+const panelLoaded = new Set();
+
+function showPanel(id, clickedBtn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${id}`)?.classList.add('active');
+  document.querySelectorAll('.sidebar-nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.admin-mobile-nav .nav-item').forEach(b => b.classList.remove('active'));
+  if (clickedBtn) clickedBtn.classList.add('active');
+  activePanel = id;
+  if (!panelLoaded.has(id)) { panelLoaded.add(id); onPanelLoad(id); }
+  else if (id === 'dashboard') { loadDashboard(); startDashboardRefresh(); }
+  else if (id === 'approvals') { loadApprovals(); stopDashboardRefresh(); }
+  else stopDashboardRefresh();
+  if (id === 'fleet') setTimeout(() => { if (window._fleetMap) window._fleetMap.invalidateSize(); }, 200);
+}
+
+function onPanelLoad(id) {
+  if (id === 'dashboard')  { loadDashboard(); startDashboardRefresh(); }
+  if (id === 'approvals')  loadApprovals();
+  if (id === 'operations') {
+    loadDispatchSchedule();
+    loadApprovedCount();
+    // Auto-refresh every 30 seconds while Operations is active
+    clearInterval(window._opsRefreshInterval);
+    window._opsRefreshInterval = setInterval(() => {
+      if (activePanel === 'operations') loadDispatchSchedule();
+      else clearInterval(window._opsRefreshInterval);
+    }, 30000);
+  }
+  if (id === 'fleet')      loadFleet();
+  if (id === 'reports')    { initReportDates(); loadActiveReport(); }
+  if (id === 'settings')   loadCategories();
+}
+
+// ── API helper ───────────────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  if (opts.json) { opts.body = JSON.stringify(opts.json); opts.headers = { 'Content-Type': 'application/json', ...(opts.headers||{}) }; delete opts.json; }
+  const { headers: h, ...rest } = opts;
+  const res = await fetch(API + path, { ...rest, headers: { Authorization: `Bearer ${token()}`, ...h } });
+  if (res.status === 401) logout();
+  return res;
+}
+
+function setMsg(id, msg, type = 'error') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `toast toast-${type}`;
+  el.innerHTML = msg.split('\n').map(l => `<div>${l}</div>`).join('');
+  el.classList.remove('hidden');
+  if (type !== 'error') setTimeout(() => el.classList.add('hidden'), 8000);
+}
+
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '—'; }
+function fmtDateTime(d) { return d ? new Date(d).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '—'; }
+function fmtHrs(h) { return h == null ? '—' : `${parseFloat(h).toFixed(1)}h`; }
+
+function statusBadgeCls(s) {
+  if (!s) return 'badge-neutral';
+  if (s === 'completed') return 'badge-success';
+  if (s === 'cancelled') return 'badge-danger';
+  if (s === 'in_progress' || s === 'approved') return 'badge-primary';
+  if (s === 'scheduled') return 'badge-success';
+  return 'badge-pending';
+}
+
+const WT_COLOR = { standard:'#1565c0', bulk:'#e65100', hazardous:'#c62828', recycling:'#2e7d32' };
+const WT_BG    = { standard:'#e3f2fd', bulk:'#fff3e0', hazardous:'#fce4ec', recycling:'#e8f5e9' };
+function wtPill(type) {
+  const c = WT_COLOR[type]||'#555', b = WT_BG[type]||'#eee';
+  return `<span class="wt-pill" style="background:${b};color:${c}">${type||'—'}</span>`;
+}
+
+// ── Charts ───────────────────────────────────────────────────────────────────
+let _wasteChart = null, _fleetChart = null;
+
+function buildWasteChart(data) {
+  const ctx = document.getElementById('wasteTypeChart');
+  if (!ctx) return;
+  if (_wasteChart) _wasteChart.destroy();
+  _wasteChart = new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels:Object.keys(data), datasets:[{ data:Object.values(data), backgroundColor:['#3b82f6','#f59e0b','#ef4444','#22c55e'], borderWidth:0 }] },
+    options:{ plugins:{ legend:{ position:'right' } }, cutout:'65%', maintainAspectRatio:false }
+  });
+}
+
+function buildFleetChart(av, on, mn) {
+  const ctx = document.getElementById('fleetStatusChart');
+  if (!ctx) return;
+  if (_fleetChart) _fleetChart.destroy();
+  _fleetChart = new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels:['Available','On Route','Maintenance'], datasets:[{ data:[av,on,mn], backgroundColor:['#22c55e','#3b82f6','#f59e0b'], borderWidth:0 }] },
+    options:{ plugins:{ legend:{ position:'right' } }, cutout:'65%', maintainAspectRatio:false }
+  });
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  document.getElementById('dashCommunityList').innerHTML = '<div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div>';
+  try {
+    const updEl = document.getElementById('dashUpdatedAt');
+    if (updEl) updEl.textContent = `Updated ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
+    const [commRes, schRes, reqRes, fleetRes, alertsRes, incRes] = await Promise.all([
+      apiFetch('/communities/status'),
+      apiFetch(`/schedule?date=${new Date().toISOString().slice(0,10)}`),
+      apiFetch('/admin/pickup-requests?status=pending'),
+      apiFetch('/admin/fleet/live'),
+      apiFetch('/admin/alerts'),
+      apiFetch('/admin/incidents?start_date=' + new Date().toISOString().slice(0,10) + '&end_date=' + new Date().toISOString().slice(0,10)),
+    ]);
+
+    if (commRes.ok) {
+      const { communities } = await commRes.json();
+      const maxReq = Math.max(...communities.map(c => c.pending_requests), 1);
+      document.getElementById('dashCommunityList').innerHTML = communities.length
+        ? communities.map(c => {
+            const pct = Math.round((c.pending_requests/maxReq)*100);
+            const cls = c.priority==='HIGH' ? 'badge-danger' : c.pending_requests>5 ? 'badge-pending' : 'badge-success';
+            const lbl = c.priority==='HIGH' ? 'Critical' : c.pending_requests>5 ? 'Elevated' : 'Normal';
+            return `<div class="community-row" onclick="openCommModal('${c.community}')">
+              <div class="dot dot-${c.priority==='HIGH'?'critical':'normal'}"></div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text)">${c.community}</div>
+                <div class="progress-wrap" style="margin-top:4px"><div class="progress-bar ${c.priority==='HIGH'?'critical':c.pending_requests>5?'high':''}" style="width:${pct}%"></div></div>
+              </div>
+              <span class="badge ${cls}">${lbl}</span>
+              <span style="font-size:var(--text-xs);color:var(--color-text-secondary);min-width:60px;text-align:right">${c.pending_requests} pending</span>
+              <svg class="icon" style="width:13px;height:13px" aria-hidden="true"><use href="/icons/sprite.svg#chevron-right"/></svg>
+            </div>`;
+          }).join('')
+        : '<div class="empty-state" style="padding:var(--sp-6)"><p>No pending requests.</p></div>';
+    }
+
+    if (schRes.ok) { const { schedules } = await schRes.json(); document.getElementById('kpiRoutes').textContent = (schedules||[]).length; }
+
+    if (reqRes.ok) {
+      const { requests } = await reqRes.json();
+      const n = (requests||[]).length;
+      document.getElementById('kpiPending').textContent = n;
+      const badge = document.getElementById('pendingBadge');
+      badge.textContent = n; badge.style.display = n ? '' : 'none';
+      const wtCounts = {};
+      (requests||[]).forEach(r => { wtCounts[r.request_type] = (wtCounts[r.request_type]||0)+1; });
+      if (Object.keys(wtCounts).length) buildWasteChart(wtCounts);
+    }
+
+    if (fleetRes.ok) {
+      const { trucks } = await fleetRes.json();
+      const av = trucks.filter(t=>t.status==='available').length;
+      const on = trucks.filter(t=>t.status==='on_route').length;
+      const mn = trucks.filter(t=>t.status==='maintenance').length;
+      document.getElementById('kpiOnRoute').textContent = on;
+      buildFleetChart(av, on, mn);
+    }
+
+    if (alertsRes.ok) {
+      const { alerts } = await alertsRes.json();
+      const unread = (alerts||[]).filter(a=>!a.is_read);
+      const card = document.getElementById('alertsCard');
+      const list = document.getElementById('alertsList');
+      if (unread.length) {
+        card.style.display = '';
+        list.innerHTML = unread.map(a => {
+          const city = a.title.includes('—') ? a.title.split('—').pop().trim() : '';
+          return `<div class="alert-item">
+            <div style="flex:1">
+              <div style="font-size:var(--text-sm);font-weight:700;color:#c62828">${a.title}</div>
+              <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:2px;line-height:1.5">${a.message}</div>
+            </div>
+            ${city ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0" onclick="openCommModal('${city}')">Review →</button>` : ''}
+          </div>`;
+        }).join('');
+      } else { card.style.display = 'none'; }
+    }
+
+    if (incRes.ok) {
+      const { incidents } = await incRes.json();
+      const open = (incidents||[]).filter(i=>i.status==='open').length;
+      document.getElementById('kpiIncidents').textContent = open;
+      const ibadge = document.getElementById('incidentBadge');
+      ibadge.style.display = open ? '' : 'none';
+    }
+  } catch(e) {
+    document.getElementById('dashCommunityList').innerHTML = '<p style="padding:var(--sp-4)" class="text-muted text-sm">Network error.</p>';
+  }
+}
+
+// ── Approvals ────────────────────────────────────────────────────────────────
+let _approvalTab = 'general';
+
+function switchApprovalTab(tab, btn) {
+  _approvalTab = tab;
+  document.querySelectorAll('.fleet-tab[id^="tab-"]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('approvals-general').style.display = tab === 'general' ? '' : 'none';
+  document.getElementById('approvals-special').style.display = tab === 'special' ? '' : 'none';
+}
+
+async function loadApprovals() {
+  const genEl = document.getElementById('approvals-general');
+  const spEl  = document.getElementById('approvals-special');
+  genEl.innerHTML = '<div style="display:flex;justify-content:center;padding:var(--sp-8)"><span class="spinner"></span></div>';
+  spEl.innerHTML  = genEl.innerHTML;
+
+  const res  = await apiFetch('/admin/pickup-requests?status=pending');
+  if (!res.ok) { genEl.innerHTML = '<p style="padding:var(--sp-4)" class="text-sm text-muted">Failed to load.</p>'; return; }
+  const { requests } = await res.json();
+
+  const general = (requests||[]).filter(r => r.request_type === 'standard');
+  const special = (requests||[]).filter(r => r.request_type !== 'standard');
+
+  // Update badges
+  const gb = document.getElementById('genBadge'); gb.textContent = general.length; gb.style.display = general.length ? '' : 'none';
+  const sb = document.getElementById('spBadge');  sb.textContent = special.length; sb.style.display = special.length ? '' : 'none';
+  const pb = document.getElementById('pendingBadge'); pb.textContent = requests.length; pb.style.display = requests.length ? '' : 'none';
+
+  // General: group by community
+  if (!general.length) {
+    genEl.innerHTML = '<div class="empty-state" style="padding:var(--sp-8)"><p>No pending general waste requests.</p></div>';
+    // Auto-switch to special tab if there are specials but no general requests
+    if (special.length) {
+      const btn = document.getElementById('tab-special');
+      if (btn) switchApprovalTab('special', btn);
+    }
+  } else {
+    const byCommunity = {};
+    general.forEach(r => { (byCommunity[r.city] = byCommunity[r.city]||[]).push(r); });
+
+    const fillColor = lvl => lvl > 80 ? '#c62828' : lvl > 50 ? '#e65100' : '#2e7d32';
+    const fillBg    = lvl => lvl > 80 ? '#fce4ec' : lvl > 50 ? '#fff3e0' : '#e8f5e9';
+
+    genEl.innerHTML = Object.entries(byCommunity).map(([city, reqs]) => `
+      <div>
+        <div class="approval-community-header">
+          <div class="dot dot-${reqs.length >= 5 ? 'critical' : 'normal'}"></div>
+          <div style="flex:1;font-size:var(--text-base);font-weight:700;color:var(--color-text)">${city}</div>
+          <span style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-right:var(--sp-3)">${reqs.length} pending</span>
+          <button class="btn btn-primary btn-sm" onclick="openCommModal('${city}')">Review & approve →</button>
+        </div>
+        <div style="padding:var(--sp-3) var(--sp-5)">
+          ${reqs.map(r => {
+            const hasScan = r.scan_id;
+            const scanBlock = hasScan ? `
+              <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)">
+                ${r.scan_image_url
+                  ? `<img src="${r.scan_image_url}" alt="bin scan" style="width:52px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid var(--color-border)">`
+                  : `<div style="width:52px;height:52px;background:var(--color-surface);border-radius:6px;border:1px solid var(--color-border);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                       <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+                     </div>`}
+                <div>
+                  <span style="background:${fillBg(r.fill_level)};color:${fillColor(r.fill_level)};padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700">
+                    ${r.fill_level ?? '?'}% — ${r.predicted_class || '—'}
+                  </span>
+                  <div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-top:3px">Scanned ${fmtDateTime(r.scanned_at)}</div>
+                </div>
+              </div>` : `
+              <div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-bottom:var(--sp-2);font-style:italic">No bin scan for this address</div>`;
+            return `
+            <div style="padding:var(--sp-3) 0;border-bottom:1px solid var(--color-border)">
+              <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);margin-bottom:var(--sp-1)">${r.street}</div>
+              <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">${r.user_name || '—'} · Submitted ${fmtDateTime(r.created_at)}</div>
+              ${scanBlock}
+              <div style="display:flex;gap:var(--sp-2)">
+                <button class="btn btn-primary btn-sm" onclick="approveRequest(${r.request_id},this)">Approve & Dispatch</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--color-danger)" onclick="rejectRequest(${r.request_id},this)">Reject</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('<div style="height:var(--sp-2);background:var(--color-surface)"></div>');
+  }
+
+  // Special: individual cards
+  if (!special.length) {
+    spEl.innerHTML = '<div class="empty-state" style="padding:var(--sp-8)"><p>No pending special requests.</p></div>';
+  } else {
+    spEl.innerHTML = special.map(r => `
+      <div class="special-card">
+        <!-- Image column: left side -->
+        <div class="special-card-img-wrap">
+          ${r.image_url
+            ? `<img class="special-card-img" src="${r.image_url}" alt="waste photo"
+                    onerror="this.closest('.special-card-img-wrap').innerHTML='<div class=\'special-card-img-none\'><svg class=\'icon\' aria-hidden=\'true\'><use href=\'/icons/sprite.svg#image\'/></svg>No photo</div>'">`
+            : `<div class="special-card-img-none">
+                 <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+                 No photo
+               </div>`}
+        </div>
+        <!-- Details column: right side -->
+        <div class="special-card-content">
+          <div class="special-card-header" style="display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+            ${wtPill(r.request_type)}
+            <span class="badge badge-danger" style="font-size:9px">Requires approval</span>
+            <span style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-left:auto">${fmtDateTime(r.created_at)}</span>
+          </div>
+          <div class="special-card-body">
+            <div style="font-size:var(--text-sm);font-weight:700;color:var(--color-text);margin-bottom:2px">${r.street}, ${r.city}</div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">
+              ${r.user_name||'—'} ${r.user_email?'· '+r.user_email:''} ${r.user_phone?'· '+r.user_phone:''}
+            </div>
+            ${r.notes
+              ? `<div class="desc-block" style="margin-bottom:var(--sp-2);font-size:var(--text-xs)">"${r.notes}"</div>`
+              : `<div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-bottom:var(--sp-2);font-style:italic">No description</div>`}
+            ${r.preferred_date ? `<div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">Preferred: ${fmtDate(r.preferred_date)}</div>` : ''}
+            <div style="display:flex;gap:var(--sp-2)">
+              <button class="btn btn-primary btn-sm" onclick="approveRequest(${r.request_id},this)">Approve & Dispatch</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--color-danger)" onclick="rejectRequest(${r.request_id},this)">Reject</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+async function approveRequest(id, btnEl) {
+  if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<span class="spinner" style="width:12px;height:12px;border-width:2px"></span>'; }
+  const res  = await apiFetch(`/admin/pickup-requests/${id}/approve`, { method:'PATCH', json:{} });
+  const data = await res.json();
+  if (!res.ok) {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Approve & Dispatch'; }
+    showApprovalsToast(data.error || 'Approval failed.', 'error');
+    return;
+  }
+
+  if (data.scheduling_triggered && data.schedule) {
+    const s = data.schedule;
+    const driverLine = (s.driver_name && s.driver_name !== 'Unassigned') ? ` · Driver: ${s.driver_name}` : '';
+    showApprovalsToast(
+      `Truck dispatched — ${s.plate_number}${driverLine}. Route #${s.route_id} active for ${data.city}.`,
+      'success'
+    );
+    // Dismiss the threshold alert for this community — it's being handled
+    await apiFetch('/admin/alerts/read', { method:'PATCH', json:{} });
+    document.getElementById('alertsCard').style.display = 'none';
+    // Refresh ops schedule so the new route shows up immediately
+    if (panelLoaded.has('operations')) loadDispatchSchedule();
+  } else {
+    const needed = data.city ? ` Approve more requests in ${data.city} to trigger dispatch.` : '';
+    showApprovalsToast(`Request #${id} approved.${needed}`, 'success');
+  }
+
+  loadApprovals();
+}
+
+async function rejectRequest(id, btnEl) {
+  const reason = prompt('Reason for rejection (optional):') || 'Request declined.';
+  if (btnEl) { btnEl.disabled = true; }
+  const res  = await apiFetch(`/admin/pickup-requests/${id}/reject`, { method:'PATCH', json:{ reason } });
+  const data = await res.json();
+  if (!res.ok) { showApprovalsToast(data.error || 'Rejection failed.', 'error'); if(btnEl) btnEl.disabled=false; return; }
+  showApprovalsToast(`Request #${id} rejected.`, 'success');
+  loadApprovals();
+}
+
+function showApprovalsToast(msg, type = 'error') {
+  let el = document.getElementById('approvalsToast');
+  if (!el) return;
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  if (type !== 'error') setTimeout(() => el.classList.add('hidden'), 6000);
+}
+
+// ── Operations ───────────────────────────────────────────────────────────────
+async function loadApprovedCount() {
+  const res = await apiFetch('/admin/pickup-requests?status=approved');
+  if (!res.ok) return;
+  const { requests } = await res.json();
+  const n = (requests||[]).length;
+  document.getElementById('approvedReadyMsg').textContent =
+    n > 0 ? `${n} approved request${n!==1?'s':''} ready — run priority dispatch to schedule them.`
+           : 'No approved requests pending dispatch right now.';
+}
+
+function onActionChange() {
+  document.getElementById('truckField').style.display = document.getElementById('overrideAction').value === 'assign_truck' ? '' : 'none';
+  document.getElementById('dateField').style.display  = document.getElementById('overrideAction').value === 'reschedule'   ? '' : 'none';
+}
+
+async function submitOverride() {
+  const action  = document.getElementById('overrideAction').value;
+  const routeId = parseInt(document.getElementById('overrideRoute').value);
+  const truckId = parseInt(document.getElementById('overrideTruck').value);
+  const dt      = document.getElementById('overrideDate').value;
+
+  if (!routeId) { setMsg('opsToast','Select a route first.'); return; }
+
+  const payload = { action, route_id: routeId };
+  if (action === 'assign_truck') {
+    if (!truckId) { setMsg('opsToast','Select a truck to assign.'); return; }
+    payload.truck_id = truckId;
+  }
+  if (action === 'reschedule') {
+    if (!dt) { setMsg('opsToast','Pick a new date.'); return; }
+    payload.scheduled_date = dt;
+  }
+
+  const res  = await apiFetch('/admin/override', { method:'POST', json:payload });
+  const data = await res.json();
+  setMsg('opsToast', res.ok ? (data.message || 'Override applied.') : (data.error || 'Failed.'), res.ok ? 'success' : 'error');
+  if (res.ok) {
+    loadDispatchSchedule();
+    // Reset override label
+    const label = document.getElementById('overrideRouteLabel');
+    if (label) label.textContent = 'click a route row to pre-fill';
+    document.querySelectorAll('[id^="route-row-"]').forEach(r => r.style.background = '');
+  }
+}
+
+async function triggerDefaultSchedule() {
+  const res  = await apiFetch('/admin/generate-default-schedule', { method:'POST', json:{} });
+  const data = await res.json();
+  if (!res.ok) { setMsg('opsToast', data.error||'Failed.'); return; }
+  const routes = data.created_routes || [];
+  if (!routes.length) { setMsg('opsToast', 'No new routes created — all zones already scheduled for today.', 'success'); }
+  else {
+    const lines = routes.map(r =>
+      `Route #${r.route_id} — ${r.zone_name || r.route_name || 'Route'} → ${r.plate_number}${r.driver_name && r.driver_name !== 'Unassigned' ? ' (Driver: ' + r.driver_name + ')' : ''}`
+    ).join('\n');
+    setMsg('opsToast', `${routes.length} route${routes.length!==1?'s':''} dispatched:\n${lines}`, 'success');
+  }
+  loadDispatchSchedule();
+}
+
+async function triggerScheduler() {
+  const res  = await apiFetch('/admin/run-scheduler', { method:'POST', json:{} });
+  const data = await res.json();
+  if (!res.ok) { setMsg('opsToast', data.error||'Failed.'); return; }
+  const routes = data.created_routes || [];
+  if (!routes.length) { setMsg('opsToast', 'No communities have enough approved requests to dispatch yet.', 'success'); }
+  else {
+    const lines = routes.map(r =>
+      `Truck ${r.plate_number}${r.driver_name && r.driver_name !== 'Unassigned' ? ' (Driver: ' + r.driver_name + ')' : ''} → ${r.community} (${r.request_count} requests)`
+    ).join('\n');
+    setMsg('opsToast', `${routes.length} truck${routes.length!==1?'s':''} dispatched:\n${lines}`, 'success');
+  }
+  loadDispatchSchedule();
+}
+
+let _scheduleData = [];
+
+async function loadDispatchSchedule() {
+  const table = document.getElementById('dispatchSchedule');
+  const df    = document.getElementById('schedFilter').value;
+  table.innerHTML = '<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  try {
+    const [schRes, truckRes] = await Promise.all([
+      apiFetch(`/schedule${df ? `?date=${df}` : ''}`),
+      apiFetch('/admin/fleet/live'),
+    ]);
+    const { schedules } = schRes.ok ? await schRes.json() : { schedules: [] };
+    const { trucks }    = truckRes.ok ? await truckRes.json() : { trucks: [] };
+
+    _scheduleData = schedules || [];
+
+    // Update "Last updated" label
+    const updEl = document.getElementById('schedLastUpdated');
+    if (updEl) updEl.textContent = `Updated ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
+
+    // Populate override route dropdown
+    const routeSel = document.getElementById('overrideRoute');
+    if (routeSel) {
+      routeSel.innerHTML = '<option value="">Select a route…</option>' +
+        _scheduleData.map(s => `<option value="${s.route_id}">#${s.route_id} — ${s.route_name||'Route'} (${s.status})</option>`).join('');
+    }
+
+    // Populate override truck dropdown (available trucks only)
+    const truckSel = document.getElementById('overrideTruck');
+    if (truckSel) {
+      const avail = trucks.filter(t => t.status === 'available' || t.status === 'on_route');
+      truckSel.innerHTML = '<option value="">Select truck…</option>' +
+        avail.map(t => `<option value="${t.truck_id}">${t.plate_number}${t.driver_name ? ` (${t.driver_name})` : ''} — ${t.status.replace('_',' ')}</option>`).join('');
+    }
+
+    if (!_scheduleData.length) {
+      table.innerHTML = '<p style="padding:var(--sp-4)" class="text-sm text-muted">No routes found for this date.</p>';
+      return;
+    }
+
+    table.innerHTML = `<table>
+      <thead><tr>
+        <th>#</th><th>Route</th><th>Date</th><th>Truck</th><th>Type</th><th>Stops</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>${_scheduleData.map((s, i) => `<tr id="route-row-${s.route_id}" style="cursor:pointer" onclick="prefillOverride(${s.route_id})" title="Click to override this route">
+        <td style="font-weight:800;color:var(--color-text-tertiary);font-size:var(--text-xs)">#${s.route_id}</td>
+        <td>
+          <div style="font-weight:600;font-size:var(--text-sm)">${s.route_name||'—'}</div>
+        </td>
+        <td style="font-size:var(--text-xs)">${fmtDate(s.scheduled_date)}</td>
+        <td style="font-size:var(--text-xs)">${s.plate_number||'<span style="color:var(--color-text-tertiary)">Unassigned</span>'}</td>
+        <td><span class="badge badge-neutral" style="font-size:9px">${s.schedule_type||'—'}</span></td>
+        <td style="font-size:var(--text-xs)">${s.stop_count||0}</td>
+        <td><span class="badge ${statusBadgeCls(s.status)}">${s.status}</span></td>
+        <td>
+          <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:2px 8px" onclick="event.stopPropagation();prefillOverride(${s.route_id})">Override</button>
+        </td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch(e) { table.innerHTML='<p style="padding:var(--sp-4)" class="text-sm text-muted">Network error.</p>'; }
+}
+
+function prefillOverride(routeId) {
+  // Select the route in the override dropdown
+  const routeSel = document.getElementById('overrideRoute');
+  if (routeSel) routeSel.value = routeId;
+
+  // Update the override summary label
+  const route = _scheduleData.find(s => s.route_id === routeId);
+  const label = document.getElementById('overrideRouteLabel');
+  if (label && route) label.textContent = `→ #${route.route_id} ${route.route_name||''} (${route.status})`;
+
+  // Open the override section and scroll to it
+  const details = document.getElementById('overrideDetails');
+  if (details) {
+    details.open = true;
+    details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Highlight the selected row
+  document.querySelectorAll('[id^="route-row-"]').forEach(r => r.style.background = '');
+  const row = document.getElementById(`route-row-${routeId}`);
+  if (row) row.style.background = 'var(--color-primary-light)';
+}
+
+function openEmergencyModal() { document.getElementById('emergencyModal').classList.remove('hidden'); }
+function closeEmergencyModal() { document.getElementById('emergencyModal').classList.add('hidden'); }
+async function submitEmergencyDispatch() {
+  const city   = document.getElementById('emergCity').value.trim();
+  const reason = document.getElementById('emergReason').value.trim() || 'Emergency dispatch';
+  if (!city) { alert('Community is required.'); return; }
+  const res  = await apiFetch('/admin/emergency-dispatch', { method:'POST', json:{ city, reason } });
+  const data = await res.json();
+  closeEmergencyModal();
+  setMsg('opsToast', res.ok?`Truck dispatched to ${city}. Route #${data.route_id}.`:(data.error||'Failed.'), res.ok?'success':'error');
+  if (res.ok) loadDispatchSchedule();
+}
+
+// ── Fleet ────────────────────────────────────────────────────────────────────
+let _fleetTabLoaded = new Set();
+
+function switchFleetTab(tab, btn) {
+  document.querySelectorAll('.fleet-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['status','vehicles','drivers','incidents'].forEach(t => {
+    document.getElementById(`fleet-${t}`).style.display = t===tab ? '' : 'none';
+  });
+  if (!_fleetTabLoaded.has(tab)) {
+    _fleetTabLoaded.add(tab);
+    if (tab==='vehicles')  loadVehicles();
+    if (tab==='drivers')   loadDrivers();
+    if (tab==='incidents') loadFleetIncidents();
+  }
+}
+
+async function loadFleet() {
+  const list = document.getElementById('fleetList');
+  try {
+    const res = await apiFetch('/admin/fleet/live');
+    if (!res.ok) { list.innerHTML='<p style="padding:var(--sp-4)" class="text-muted text-sm">Failed.</p>'; return; }
+    const { trucks } = await res.json();
+
+    if (!window._fleetMap) {
+      window._fleetMap = L.map('fleetMap').setView([17.9970,-76.7936], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }).addTo(window._fleetMap);
+    }
+    if (window._fleetMarkers) window._fleetMarkers.forEach(m=>m.remove());
+    window._fleetMarkers = [];
+    const colorMap = { available:'#22c55e', on_route:'#3b82f6', maintenance:'#f59e0b', inactive:'#9ca3af' };
+    trucks.forEach(t => {
+      if (!t.latitude || !t.longitude) return;
+      const m = L.circleMarker([t.latitude,t.longitude], { radius:10, fillColor:colorMap[t.status]||'#9ca3af', color:'#fff', weight:2, fillOpacity:.9 })
+        .bindPopup(`<b>${t.plate_number}</b><br>Driver: ${t.driver_name||'—'}<br>${t.status.replace('_',' ')}<br>${t.current_route||'No active route'}<br><a href="https://www.google.com/maps/search/?api=1&query=${t.latitude},${t.longitude}" target="_blank" style="color:#007bff;font-size:12px">Open in Google Maps</a>`);
+      m.addTo(window._fleetMap);
+      window._fleetMarkers.push(m);
+    });
+
+    list.innerHTML = trucks.length ? trucks.map(t => {
+      const color = colorMap[t.status]||'#9ca3af';
+      return `<div class="truck-card">
+        <div class="truck-status-dot" style="background:${color}"></div>
+        <div class="truck-card-body">
+          <div class="truck-card-name">${t.plate_number}${t.model?` · ${t.model}`:''}</div>
+          <div class="truck-card-meta">
+            Driver: ${t.driver_name||'Unassigned'}
+            ${t.current_route?` · Route: ${t.current_route}`:''}
+            ${t.capacity_kg?` · ${t.capacity_kg} kg`:''}
+            ${t.last_gps_update?` · GPS: ${new Date(t.last_gps_update).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`:''}
+          </div>
+        </div>
+        <span class="badge ${t.status==='available'?'badge-success':t.status==='on_route'?'badge-primary':'badge-pending'}">${t.status.replace('_',' ')}</span>
+        <button class="btn btn-ghost btn-sm" onclick="toggleTruckStatus(${t.truck_id},'${t.status}')">${t.status==='maintenance'?'Reactivate':'Maintenance'}</button>
+      </div>`;
+    }).join('') : '<div class="empty-state" style="padding:var(--sp-6)"><p>No vehicles.</p></div>';
+  } catch { list.innerHTML='<p style="padding:var(--sp-4)" class="text-muted text-sm">Network error.</p>'; }
+}
+
+async function loadFleetIncidents() {
+  const el   = document.getElementById('incidentsList');
+  const today = new Date().toISOString().slice(0,10);
+  const start = new Date(); start.setDate(start.getDate()-30);
+  try {
+    const res = await apiFetch(`/admin/incidents?start_date=${start.toISOString().slice(0,10)}&end_date=${today}`);
+    const { incidents } = await res.json();
+    if (!incidents?.length) { el.innerHTML='<div class="empty-state" style="padding:var(--sp-6)"><p>No incidents in the last 30 days.</p></div>'; return; }
+    el.innerHTML = incidents.map(i => `
+      <div class="incident-card ${i.status==='resolved'?'resolved':''}">
+        <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2);flex-wrap:wrap">
+          <span style="font-size:var(--text-sm);font-weight:700;color:var(--color-text);text-transform:capitalize">${i.incident_type.replace('_',' ')}</span>
+          <span class="badge ${i.status==='resolved'?'badge-success':'badge-danger'}">${i.status}</span>
+          <span style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-left:auto">${fmtDateTime(i.reported_at)}</span>
+        </div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">
+          Driver: ${i.driver_name||'—'} ${i.route_name?`· Route: ${i.route_name}`:''}
+        </div>
+        ${i.description?`<div style="font-size:var(--text-sm);color:var(--color-text);margin-bottom:var(--sp-2)">${i.description}</div>`:''}
+        ${i.status==='open'?`<button class="btn btn-primary btn-sm" onclick="resolveIncident(${i.incident_id})">Mark resolved</button>`:''}
+      </div>
+    `).join('');
+  } catch { el.innerHTML='<p style="padding:var(--sp-4)" class="text-sm text-muted">Network error.</p>'; }
+}
+
+async function loadVehicles() {
+  const list = document.getElementById('vehicleList');
+  const res = await apiFetch('/admin/trucks');
+  const { trucks } = await res.json();
+  list.innerHTML = trucks?.length ? trucks.map(t=>`<div class="mgmt-row">
+    <div class="mgmt-body">
+      <div class="mgmt-name">${t.plate_number}${t.model?` · ${t.model}`:''}</div>
+      <div class="mgmt-meta">Driver: ${t.driver_name||'Unassigned'} ${t.capacity_kg?`· ${t.capacity_kg} kg`:''}</div>
+    </div>
+    <span class="badge ${t.status==='available'?'badge-success':t.status==='on_route'?'badge-primary':'badge-pending'}">${(t.status||'').replace('_',' ')}</span>
+    <button class="btn btn-ghost btn-sm" onclick="toggleTruckStatus(${t.truck_id},'${t.status}')">${t.status==='maintenance'?'Reactivate':'Maintenance'}</button>
+    <button class="btn btn-ghost btn-sm" style="color:var(--color-danger)" onclick="removeTruck(${t.truck_id},'${t.plate_number}')">Remove</button>
+  </div>`).join('') : '<p style="padding:var(--sp-4)" class="text-sm text-muted">No vehicles.</p>';
+}
+
+async function addTruck() {
+  const plate = document.getElementById('newTruckPlate').value.trim();
+  const model = document.getElementById('newTruckModel').value.trim();
+  const cap   = parseFloat(document.getElementById('newTruckCap').value)||null;
+  if (!plate) { alert('Plate number required.'); return; }
+  const res = await apiFetch('/admin/trucks', { method:'POST', json:{ plate_number:plate, model, capacity_kg:cap } });
+  if (res.ok) { ['newTruckPlate','newTruckModel','newTruckCap'].forEach(id=>document.getElementById(id).value=''); loadVehicles(); }
+}
+
+async function toggleTruckStatus(id, cur) {
+  const newStatus = cur==='maintenance' ? 'available' : 'maintenance';
+  await apiFetch(`/admin/trucks/${id}`, { method:'PUT', json:{ status:newStatus } });
+  loadFleet(); if (_fleetTabLoaded.has('vehicles')) loadVehicles();
+}
+
+async function removeTruck(id, plate) {
+  if (!confirm(`Remove truck ${plate}? This cannot be undone.`)) return;
+  const res  = await apiFetch(`/admin/trucks/${id}`, { method:'DELETE' });
+  const data = await res.json();
+  setMsg('fleetToast', res.ok ? (data.message||'Truck removed.') : (data.error||'Failed.'), res.ok?'success':'error');
+  if (res.ok) { loadFleet(); if (_fleetTabLoaded.has('vehicles')) loadVehicles(); }
+}
+
+async function removeDriver(id, name) {
+  if (!confirm(`Remove driver ${name}? This cannot be undone.`)) return;
+  const res  = await apiFetch(`/admin/drivers/${id}`, { method:'DELETE' });
+  const data = await res.json();
+  setMsg('fleetToast', res.ok ? (data.message||'Driver removed.') : (data.error||'Failed.'), res.ok?'success':'error');
+  if (res.ok) { _fleetTabLoaded.delete('drivers'); loadDrivers(); }
+}
+
+async function loadDrivers() {
+  const list = document.getElementById('driverList');
+  const res  = await apiFetch('/admin/drivers');
+  const { drivers } = await res.json();
+  list.innerHTML = drivers?.length ? drivers.map(d=>`<div class="mgmt-row">
+    <div class="mgmt-body">
+      <div class="mgmt-name">${d.full_name}</div>
+      <div class="mgmt-meta">${d.email} ${d.phone?`· ${d.phone}`:''} · Truck: ${d.plate_number||'Unassigned'}</div>
+    </div>
+    <span class="badge ${d.is_active?'badge-success':'badge-neutral'}">${d.is_active?'Active':'Inactive'}</span>
+    <button class="btn btn-ghost btn-sm" onclick="toggleDriver(${d.user_id},${d.is_active})">${d.is_active?'Deactivate':'Reactivate'}</button>
+    <button class="btn btn-ghost btn-sm" style="color:var(--color-danger)" onclick="removeDriver(${d.user_id},'${d.full_name}')">Remove</button>
+  </div>`).join('') : '<p style="padding:var(--sp-4)" class="text-sm text-muted">No drivers.</p>';
+}
+
+async function createDriver() {
+  const name = document.getElementById('newDrvName').value.trim();
+  const email= document.getElementById('newDrvEmail').value.trim();
+  const phone= document.getElementById('newDrvPhone').value.trim();
+  const pw   = document.getElementById('newDrvPw').value;
+  if (!name||!email||!pw) { alert('Name, email and password required.'); return; }
+  const res = await apiFetch('/admin/drivers', { method:'POST', json:{ full_name:name, email, phone, password:pw } });
+  if (res.ok) { ['newDrvName','newDrvEmail','newDrvPhone','newDrvPw'].forEach(id=>document.getElementById(id).value=''); loadDrivers(); }
+}
+
+async function toggleDriver(id, isActive) {
+  await apiFetch(`/admin/drivers/${id}`, { method:'PUT', json:{ is_active:!isActive } });
+  loadDrivers();
+}
+
+async function resolveIncident(id) {
+  await apiFetch(`/admin/incidents/${id}/resolve`, { method:'PATCH', json:{} });
+  _fleetTabLoaded.delete('incidents'); loadFleetIncidents();
+}
+
+// ── Reports ──────────────────────────────────────────────────────────────────
+let _activeReportTab = 'collection';
+
+function initReportDates() {
+  const end=new Date(), start=new Date(); start.setDate(start.getDate()-30);
+  document.getElementById('rptEnd').value   = end.toISOString().slice(0,10);
+  document.getElementById('rptStart').value = start.toISOString().slice(0,10);
+}
+
+function switchReportTab(tab, btn) {
+  document.querySelectorAll('.rpt-pane, [id^="rpt-"]').forEach(p=>{if(p.id)p.style.display='none';});
+  document.querySelectorAll('.report-tab').forEach(b=>b.classList.remove('active'));
+  const pane = document.getElementById(`rpt-${tab}`);
+  if (pane) pane.style.display = '';
+  btn.classList.add('active');
+  _activeReportTab = tab;
+  loadActiveReport();
+}
+
+function loadActiveReport() {
+  if (_activeReportTab==='collection') loadReportsCollection();
+  if (_activeReportTab==='requests')   loadReportRequests();
+  if (_activeReportTab==='backlog')    loadReportBacklog();
+  if (_activeReportTab==='alerts')     loadReportAlerts();
+  if (_activeReportTab==='wastetype')  loadReportWasteType();
+}
+
+async function loadReportsCollection() {
+  const s=document.getElementById('rptStart').value, e=document.getElementById('rptEnd').value;
+  document.getElementById('freqTable').innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  document.getElementById('clearTable').innerHTML=document.getElementById('freqTable').innerHTML;
+  const [fR,cR] = await Promise.all([apiFetch(`/reports/collection-frequency?start_date=${s}&end_date=${e}`),apiFetch(`/reports/clearance-time?start_date=${s}&end_date=${e}`)]);
+  const {data:fd}=fR.ok?await fR.json():{data:[]};
+  const {data:cd}=cR.ok?await cR.json():{data:[]};
+  const maxT=Math.max(...(fd||[]).map(r=>r.total_routes||0),1);
+  document.getElementById('freqTable').innerHTML=fd?.length
+    ?`<table><thead><tr><th>Community</th><th>Routes</th><th>Completed</th><th>Cancelled</th><th>Volume</th></tr></thead><tbody>${fd.map(r=>`<tr><td style="font-weight:600">${r.community}</td><td>${r.total_routes}</td><td><span class="badge badge-success">${r.completed_routes}</span></td><td>${r.cancelled_routes>0?`<span class="badge badge-danger">${r.cancelled_routes}</span>`:'0'}</td><td><div class="inline-bar"><div class="inline-bar-fill" style="width:${Math.round((r.total_routes||0)/maxT*100)}%"></div></div></td></tr>`).join('')}</tbody></table>`
+    :'<p style="padding:var(--sp-4)" class="text-sm text-muted">No data.</p>';
+  document.getElementById('clearTable').innerHTML=cd?.length
+    ?`<table><thead><tr><th>Waste type</th><th>Cleared</th><th>Avg time</th><th>Fastest</th><th>Slowest</th></tr></thead><tbody>${cd.map(r=>`<tr><td style="font-weight:600;text-transform:capitalize">${r.request_type}</td><td>${r.total_requests}</td><td>${fmtHrs(r.avg_clearance_hours)}</td><td style="color:var(--color-primary)">${fmtHrs(r.min_clearance_hours)}</td><td style="color:var(--color-text-secondary)">${fmtHrs(r.max_clearance_hours)}</td></tr>`).join('')}</tbody></table>`
+    :'<p style="padding:var(--sp-4)" class="text-sm text-muted">No data.</p>';
+}
+
+async function loadReportRequests() {
+  const s=document.getElementById('rptStart').value,e=document.getElementById('rptEnd').value;
+  const type=document.getElementById('rptReqType')?.value||'',stat=document.getElementById('rptReqStatus')?.value||'';
+  const el=document.getElementById('reqReportTable');
+  el.innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  const res=await apiFetch(`/reports/requests?start_date=${s}&end_date=${e}&waste_type=${type}&status=${stat}`);
+  const {requests}=res.ok?await res.json():{requests:[]};
+  el.innerHTML=requests?.length?`<table><thead><tr><th>#</th><th>Type</th><th>Status</th><th>Resident</th><th>Community</th><th>Submitted</th></tr></thead><tbody>${requests.map(r=>`<tr><td style="color:var(--color-text-tertiary)">${r.request_id}</td><td>${wtPill(r.request_type)}</td><td><span class="badge ${statusBadgeCls(r.status)}">${r.status}</span></td><td>${r.resident_name||'—'}</td><td>${r.community||'—'}</td><td>${fmtDateTime(r.created_at)}</td></tr>`).join('')}</tbody></table>`:'<p style="padding:var(--sp-4)" class="text-sm text-muted">No requests found.</p>';
+}
+
+async function loadReportBacklog() {
+  const el=document.getElementById('backlogTable');
+  el.innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  const res=await apiFetch('/reports/backlog-alerts');
+  const {communities}=res.ok?await res.json():{communities:[]};
+  el.innerHTML=communities?.length?`<table><thead><tr><th>Community</th><th>Pending</th><th>Alert level</th><th>Waste types</th><th>Oldest request</th><th></th></tr></thead><tbody>${communities.map(c=>`<tr><td style="font-weight:600">${c.community}</td><td style="font-weight:700;color:var(--color-danger)">${c.pending_requests}</td><td><span class="badge ${c.alert_level==='CRITICAL'?'badge-danger':'badge-pending'}">${c.alert_level}</span></td><td style="font-size:var(--text-xs)">${c.waste_types||'—'}</td><td>${fmtDateTime(c.oldest_request)}</td><td><button class="btn btn-primary btn-sm" onclick="openCommModal('${c.community}')">Review →</button></td></tr>`).join('')}</tbody></table>`:'<p style="padding:var(--sp-4)" class="text-sm text-muted">No backlogs.</p>';
+}
+
+async function loadReportAlerts() {
+  const s=document.getElementById('rptStart').value,e=document.getElementById('rptEnd').value;
+  const el=document.getElementById('alertsTable');
+  el.innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  const res=await apiFetch(`/reports/driver-alerts?start_date=${s}&end_date=${e}`);
+  const {incidents}=res.ok?await res.json():{incidents:[]};
+  el.innerHTML=incidents?.length?`<table><thead><tr><th>Type</th><th>Driver</th><th>Route</th><th>Status</th><th>Reported</th><th></th></tr></thead><tbody>${incidents.map(i=>`<tr><td style="font-weight:600;text-transform:capitalize">${i.incident_type.replace('_',' ')}</td><td>${i.driver_name||'—'}</td><td>${i.route_name||'—'}</td><td><span class="badge ${i.status==='resolved'?'badge-success':'badge-pending'}">${i.status}</span></td><td>${fmtDateTime(i.reported_at)}</td><td>${i.status==='open'?`<button class="btn btn-ghost btn-sm" onclick="resolveIncident(${i.incident_id})">Resolve</button>`:'—'}</td></tr>`).join('')}</tbody></table>`:'<p style="padding:var(--sp-4)" class="text-sm text-muted">No alerts.</p>';
+}
+
+async function loadReportWasteType() {
+  const s=document.getElementById('rptStart').value,e=document.getElementById('rptEnd').value;
+  const el=document.getElementById('wasteTypeTable');
+  el.innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-6)"><span class="spinner"></span></div>';
+  const res=await apiFetch(`/reports/waste-type-summary?start_date=${s}&end_date=${e}`);
+  const {data}=res.ok?await res.json():{data:[]};
+  el.innerHTML=data?.length?`<table><thead><tr><th>Type</th><th>Total</th><th>Pending</th><th>Approved</th><th>Completed</th><th>Cancelled</th><th>Avg clearance</th></tr></thead><tbody>${data.map(r=>`<tr><td>${wtPill(r.waste_type)}</td><td style="font-weight:700">${r.total_requests}</td><td style="color:var(--color-warning)">${r.pending}</td><td style="color:var(--color-primary)">${r.approved}</td><td style="color:#22c55e">${r.completed}</td><td style="color:var(--color-danger)">${r.cancelled}</td><td>${fmtHrs(r.avg_clearance_hours)}</td></tr>`).join('')}</tbody></table>`:'<p style="padding:var(--sp-4)" class="text-sm text-muted">No data.</p>';
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+async function saveThreshold() {
+  const val=parseInt(document.getElementById('thresholdVal').value);
+  if (!val||val<1){setMsg('settingsToast','Enter a positive integer.');return;}
+  const res=await apiFetch('/admin/threshold',{method:'POST',json:{threshold:val}});
+  const d=await res.json();
+  setMsg('settingsToast',res.ok?(d.message||'Updated.'):(d.error||'Failed.'),res.ok?'success':'error');
+}
+
+async function saveTruckCapacity() {
+  const id=parseInt(document.getElementById('truckIdVal').value),cap=parseFloat(document.getElementById('truckCapVal').value);
+  if (!id||!cap){setMsg('settingsToast','ID and capacity required.');return;}
+  const res=await apiFetch('/admin/truck-capacity',{method:'POST',json:{truck_id:id,capacity_kg:cap}});
+  const d=await res.json();
+  setMsg('settingsToast',res.ok?(d.message||'Updated.'):(d.error||'Failed.'),res.ok?'success':'error');
+}
+
+async function loadCategories() {
+  const list=document.getElementById('catList');
+  const res=await apiFetch('/admin/waste-categories');
+  const {categories}=await res.json();
+  list.innerHTML=categories?.length?categories.map(c=>`<div class="cat-row">
+    <div class="dot ${c.is_active?'dot-normal':'dot-low'}"></div>
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:600;font-size:var(--text-sm)">${c.name}${c.requires_approval?'<span class="badge badge-danger" style="font-size:9px;margin-left:4px">Approval req.</span>':''}</div>
+      ${c.description?`<div class="text-xs text-muted">${c.description}</div>`:''}
+    </div>
+    <span class="badge ${c.is_active?'badge-success':'badge-neutral'}">${c.is_active?'Active':'Inactive'}</span>
+    <button class="btn btn-ghost btn-sm" onclick="toggleCategory(${c.category_id},${c.is_active})">${c.is_active?'Deactivate':'Reactivate'}</button>
+  </div>`).join(''):'<p style="padding:var(--sp-4)" class="text-sm text-muted">No categories.</p>';
+}
+
+async function addCategory() {
+  const name=document.getElementById('newCatName').value.trim(),desc=document.getElementById('newCatDesc').value.trim();
+  if (!name){alert('Name required.');return;}
+  const res=await apiFetch('/admin/waste-categories',{method:'POST',json:{name,description:desc}});
+  if (res.ok){document.getElementById('newCatName').value='';document.getElementById('newCatDesc').value='';loadCategories();}
+}
+
+async function toggleCategory(id, isActive) {
+  const res=isActive?await apiFetch(`/admin/waste-categories/${id}`,{method:'DELETE'}):await apiFetch(`/admin/waste-categories/${id}`,{method:'PUT',json:{is_active:true}});
+  if (res.ok) loadCategories();
+}
+
+// ── Alerts ───────────────────────────────────────────────────────────────────
+// ── Dashboard auto-refresh ──────────────────────────────────────────────────
+let _dashInterval = null;
+
+function startDashboardRefresh() {
+  stopDashboardRefresh();
+  _dashInterval = setInterval(() => {
+    if (activePanel === 'dashboard') loadDashboard();
+    else stopDashboardRefresh();
+  }, 30000);
+}
+
+function stopDashboardRefresh() {
+  clearInterval(_dashInterval);
+  _dashInterval = null;
+}
+
+async function markAlertsRead() {
+  await apiFetch('/admin/alerts/read',{method:'PATCH',json:{}});
+  document.getElementById('alertsCard').style.display='none';
+}
+
+// ── Community detail modal ───────────────────────────────────────────────────
+let _currentCommCity=null;
+
+async function openCommModal(city) {
+  _currentCommCity=city;
+  const overlay=document.getElementById('commModalOverlay');
+  const body=document.getElementById('commModalBody');
+  document.getElementById('commModalTitle').textContent=city;
+  document.getElementById('commModalSub').textContent='Loading…';
+  body.innerHTML='<div style="display:flex;justify-content:center;padding:var(--sp-10)"><span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span></div>';
+  overlay.classList.remove('hidden');
+  document.body.style.overflow='hidden';
+  try {
+    const res=await apiFetch(`/admin/community/${encodeURIComponent(city)}/requests`);
+    const data=await res.json();
+    if (!res.ok){body.innerHTML=`<p style="padding:var(--sp-4)" class="text-sm text-muted">${data.error||'Failed.'}</p>`;return;}
+    document.getElementById('commModalSub').textContent=`${data.total} pending request${data.total!==1?'s':''} awaiting approval`;
+    renderCommModal(data.requests,city);
+  } catch { body.innerHTML='<p style="padding:var(--sp-4)" class="text-sm text-muted">Network error.</p>'; }
+}
+
+function renderCommModal(requests, city) {
+  const body=document.getElementById('commModalBody');
+  if (!requests.length){body.innerHTML='<div class="empty-state" style="padding:var(--sp-8)"><p>No pending requests.</p></div>';return;}
+
+  const general=requests.filter(r=>r.request_type==='standard');
+  const special=requests.filter(r=>r.request_type!=='standard');
+  const fillColor=lvl=>lvl>80?'#c62828':lvl>50?'#e65100':'#2e7d32';
+  const fillBg=lvl=>lvl>80?'#fce4ec':lvl>50?'#fff3e0':'#e8f5e9';
+
+  function reqActions(r) {
+    if (r.status!=='pending') return `<div style="font-size:var(--text-xs);color:var(--color-primary);font-weight:600">Approved</div>`;
+    return `<div style="display:flex;gap:var(--sp-2)">
+      <button class="btn btn-primary btn-sm" onclick="approveFromModal(${r.request_id},'${city}')">Approve & Dispatch</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--color-danger)" onclick="rejectFromModal(${r.request_id},'${city}')">Reject</button>
+    </div>`;
+  }
+
+  let html='';
+
+  if (general.length) {
+    const groups={};
+    general.forEach(r=>{if(!groups[r.address_id])groups[r.address_id]={...r,reqs:[]};groups[r.address_id].reqs.push(r);});
+    html+=`<div style="padding:var(--sp-3) var(--sp-5);background:var(--color-surface);border-bottom:2px solid var(--color-border);font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#1565c0">General Waste — ${general.length} request${general.length!==1?'s':''}</div>`;
+    html+=Object.values(groups).map(g=>{
+      const mapsHref=g.latitude&&g.longitude?`https://www.google.com/maps/search/?api=1&query=${g.latitude},${g.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.street+', '+g.city+', Jamaica')}`;
+      const scanHtml=g.scan_id?`<div class="scan-thumb">
+        ${g.scan_image_url?`<img src="${g.scan_image_url}" alt="bin scan" style="width:64px;height:64px;object-fit:cover;border-radius:var(--radius);flex-shrink:0">`:''}
+        <div><div style="font-size:var(--text-xs);font-weight:700;margin-bottom:4px">AI bin scan</div>
+          <span style="background:${fillBg(g.fill_level)};color:${fillColor(g.fill_level)};padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700">${g.fill_level??'?'}% · ${g.predicted_class||'—'}</span>
+          <div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-top:4px">${fmtDateTime(g.scanned_at)}</div>
+        </div></div>`
+        :`<div style="font-size:var(--text-xs);color:var(--color-text-tertiary);margin-bottom:var(--sp-3);font-style:italic">No bin scan for this address</div>`;
+      return `<div class="req-group"><div class="req-group-addr">${g.street} <a href="${mapsHref}" target="_blank" style="font-size:var(--text-xs);color:var(--color-primary);margin-left:6px;text-decoration:none">↗ Map</a></div>
+        <div class="req-group-resident"><span>${g.resident_name||'—'}</span>${g.resident_email?`<span>${g.resident_email}</span>`:''}</div>
+        ${scanHtml}${g.reqs.map(r=>`<div class="req-item"><div style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-bottom:var(--sp-2)">Submitted ${fmtDateTime(r.created_at)}</div>${reqActions(r)}</div>`).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  if (special.length) {
+    html+=`<div style="padding:var(--sp-3) var(--sp-5);background:#fff8f0;border-top:3px solid #ffe0b2;border-bottom:2px solid #ffe0b2;font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#e65100">Special Requests — ${special.length} · Admin approval required</div>`;
+    html+=special.map(r=>{
+      const mapsHref=r.latitude&&r.longitude?`https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.street+', '+r.city+', Jamaica')}`;
+      return `<div class="req-group" style="background:#fffcf9">
+        <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2);flex-wrap:wrap">${wtPill(r.request_type)}<span class="badge badge-danger" style="font-size:9px">Requires approval</span></div>
+        <div class="req-group-addr">${r.street} <a href="${mapsHref}" target="_blank" style="font-size:var(--text-xs);color:var(--color-primary);margin-left:6px;text-decoration:none">↗ Map</a></div>
+        <div class="req-group-resident"><span>${r.resident_name||'—'}</span>${r.resident_email?`<span>${r.resident_email}</span>`:''}</div>
+        ${r.request_image_url?`<div class="scan-thumb"><img src="${r.request_image_url}" alt="waste" style="width:64px;height:64px;object-fit:cover;border-radius:var(--radius);flex-shrink:0"><div><div style="font-size:var(--text-xs);font-weight:700;margin-bottom:4px">Submitted photo</div><div style="font-size:var(--text-xs);color:var(--color-text-tertiary)">${fmtDateTime(r.created_at)}</div></div></div>`:''}
+        ${r.notes?`<div style="font-size:var(--text-sm);color:var(--color-text);background:#fff3e0;border-left:3px solid #f57c00;padding:var(--sp-3);border-radius:0 var(--radius) var(--radius) 0;margin-bottom:var(--sp-3);line-height:1.5">"${r.notes}"</div>`:''}
+        ${reqActions(r)}
+      </div>`;
+    }).join('');
+  }
+
+  body.innerHTML=html;
+}
+
+function closeCommModal(e) {
+  if (e&&e.target!==document.getElementById('commModalOverlay')) return;
+  document.getElementById('commModalOverlay').classList.add('hidden');
+  document.body.style.overflow='';
+  _currentCommCity=null;
+}
+
+async function approveFromModal(id, city) {
+  const res  = await apiFetch(`/admin/pickup-requests/${id}/approve`, { method:'PATCH', json:{} });
+  const data = await res.json();
+  if (!res.ok) { document.getElementById('commModalSub').textContent = data.error || 'Approval failed.'; return; }
+
+  if (data.scheduling_triggered && data.schedule) {
+    const s = data.schedule;
+    const driverLine = (s.driver_name && s.driver_name !== 'Unassigned') ? ` · Driver: ${s.driver_name}` : '';
+    document.getElementById('commModalSub').textContent =
+      `Truck dispatched — ${s.plate_number}${driverLine}. Route #${s.route_id} active.`;
+    // Dismiss alerts and refresh ops schedule
+    await apiFetch('/admin/alerts/read', { method:'PATCH', json:{} });
+    document.getElementById('alertsCard').style.display = 'none';
+    if (panelLoaded.has('operations')) loadDispatchSchedule();
+    setTimeout(() => openCommModal(city), 1000);
+  } else {
+    openCommModal(city);
+  }
+}
+async function rejectFromModal(id,city)  { const r=prompt('Reason (optional):')||'Declined.'; const res=await apiFetch(`/admin/pickup-requests/${id}/reject`,{method:'PATCH',json:{reason:r}}); if(res.ok)openCommModal(city); }
+
+async function bulkApproveCity() {
+  if (!_currentCommCity) return;
+  const btn=document.getElementById('commModalBulkBtn');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  try {
+    const res=await apiFetch('/admin/bulk-approve',{method:'POST',json:{community:_currentCommCity}});
+    const d=await res.json();
+    document.getElementById('commModalSub').textContent=res.ok?`${d.approved_count} approved — refreshing…`:(d.error||'Failed.');
+    if (res.ok) setTimeout(()=>openCommModal(_currentCommCity),800);
+  } finally { btn.disabled=false; btn.textContent='Approve all pending'; }
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  const sf=document.getElementById('schedFilter');
+  if (sf) sf.value=new Date().toISOString().slice(0,10);
+});
+panelLoaded.add('dashboard');
+loadDashboard();
+</script>
+</body>
+</html>

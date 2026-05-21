@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Guber — Driver</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100dvh;
+      background: var(--color-surface);
+      padding: 0;
+    }
+    .mobile-shell { position: relative; background: var(--color-bg); }
+
+    /* ── Route header summary ── */
+    .route-summary {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-5);
+      background: var(--color-primary-light);
+      border-bottom: 1px solid rgba(0,200,83,.2);
+    }
+    .route-progress-info { flex: 1; }
+    .route-progress-info .rp-label { font-size: var(--text-xs); font-weight: 600; color: var(--color-primary-dark); text-transform: uppercase; letter-spacing: .05em; }
+    .route-progress-info .rp-count { font-size: var(--text-xl); font-weight: 700; color: var(--color-text); letter-spacing: -0.02em; }
+    .route-progress-info .rp-sub   { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 2px; }
+
+    /* ── Stop cards ── */
+    .stop-card {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--sp-3);
+      padding: var(--sp-4) var(--sp-5);
+      border-bottom: 1px solid var(--color-border);
+      background: #FFFFFF;
+      transition: background var(--transition);
+    }
+    .stop-card:last-child { border-bottom: none; }
+    .stop-card.done { opacity: .5; }
+    .stop-num {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--text-xs);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .stop-num.done { background: var(--color-surface); color: var(--color-text-tertiary); }
+    .stop-body { flex: 1; min-width: 0; }
+    .stop-addr { font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+    .stop-meta { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 2px; }
+    .stop-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; }
+
+    /* ── Incident type grid ── */
+    .incident-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-4);
+    }
+    .incident-option { display: none; }
+    .incident-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      text-align: center;
+      transition: all var(--transition);
+      background: var(--color-surface);
+    }
+    .incident-label svg { width: 28px; height: 28px; stroke-width: 1.75; }
+    .incident-option:checked + .incident-label {
+      border-color: var(--color-danger);
+      background: var(--color-danger-bg);
+      color: var(--color-danger);
+      font-weight: 600;
+    }
+
+    /* ── Trip log entry ── */
+    .trip-entry {
+      padding: var(--sp-4) var(--sp-5);
+      border-bottom: 1px solid var(--color-border);
+      background: #FFFFFF;
+    }
+    .trip-entry:last-child { border-bottom: none; }
+    .trip-route { font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+    .trip-meta  { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 4px; display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+
+    /* ── Driver header chip ── */
+    .driver-chip {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3);
+      background: var(--color-surface);
+      border-radius: var(--radius-full);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+    .driver-chip svg { width: 14px; height: 14px; stroke-width: 1.75; }
+
+    /* ── Map screen ── */
+    #routeMap { width: 100%; height: 360px; z-index: 0; }
+    .map-legend { display: flex; gap: var(--sp-4); padding: var(--sp-3) var(--sp-5); flex-wrap: wrap; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+    .map-legend-item { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--color-text-secondary); }
+    .map-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .gps-bar { padding: var(--sp-3) var(--sp-5); background: var(--color-surface); border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+    .gps-status { font-size: var(--text-xs); color: var(--color-text-secondary); }
+    .gps-status.ok { color: var(--color-primary); }
+  </style>
+</head>
+<body>
+<div class="mobile-shell">
+
+  <!-- ═══════════════════════ SCREEN: ACTIVE ROUTE ═══════════════════════ -->
+  <div id="screen-route" class="screen active">
+    <div class="screen-header" style="justify-content:space-between">
+      <div>
+        <span class="title">Active route</span>
+        <div id="routeMeta" style="font-size:var(--text-xs);color:var(--color-text-secondary);font-weight:500;margin-top:1px">Loading…</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:var(--sp-2)">
+        <span id="routeStatus" class="badge badge-neutral">—</span>
+        <button class="icon-btn" onclick="logout()" aria-label="Sign out" title="Sign out">
+          <svg class="icon" style="width:20px;height:20px" aria-hidden="true"><use href="/icons/sprite.svg#log-out"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="screen-content" style="padding:0">
+      <!-- Loading -->
+      <div id="routeLoading" style="display:flex;justify-content:center;padding:var(--sp-10)">
+        <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+      </div>
+
+      <div id="routeContent" class="hidden">
+        <!-- Progress summary bar -->
+        <div class="route-summary">
+          <div class="route-progress-info">
+            <div class="rp-label">Progress</div>
+            <div class="rp-count" id="routeProgressCount">0 / 0</div>
+            <div class="rp-sub">stops completed</div>
+          </div>
+          <div style="flex:1;max-width:100px">
+            <div class="progress-wrap">
+              <div class="progress-bar" id="routeProgressBar" style="width:0%"></div>
+            </div>
+            <div id="routeProgressPct" style="font-size:var(--text-xs);color:var(--color-primary-dark);font-weight:700;margin-top:4px;text-align:right">0%</div>
+          </div>
+        </div>
+
+        <!-- Stop list -->
+        <div id="stopList"></div>
+
+        <!-- Empty state -->
+        <div id="noRoute" class="empty-state hidden" style="padding:var(--sp-12)">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+          <h3>No route today</h3>
+          <p>You have no scheduled route for today.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="navigate('screen-route')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck"/></svg>
+        Route
+      </button>
+      <button class="nav-item" onclick="navigate('screen-map')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Map
+      </button>
+      <button class="nav-item" onclick="navigate('screen-triplog')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#file"/></svg>
+        Trip log
+      </button>
+      <button class="nav-item" onclick="navigate('screen-incident')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle"/></svg>
+        Incident
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: MAP ═══════════════════════ -->
+  <div id="screen-map" class="screen">
+    <div class="screen-header" style="justify-content:space-between">
+      <span class="title">Route map</span>
+      <button class="btn btn-primary btn-sm" onclick="updateTruckGPS()">Update my location</button>
+    </div>
+
+    <!-- GPS status bar -->
+    <div class="gps-bar">
+      <span id="gpsStatus" class="gps-status">Location not shared</span>
+      <span id="gpsCoords" style="font-size:var(--text-xs);font-family:monospace;color:var(--color-text-tertiary)"></span>
+    </div>
+
+    <div id="routeMap"></div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="map-dot" style="background:#3b82f6"></div>Pending stop</div>
+      <div class="map-legend-item"><div class="map-dot" style="background:#22c55e"></div>Completed stop</div>
+      <div class="map-legend-item"><div class="map-dot" style="background:#ef4444"></div>Full bin alert</div>
+      <div class="map-legend-item"><div class="map-dot" style="background:#f97316"></div>Overflowing bin</div>
+    </div>
+
+    <!-- Next stop info -->
+    <div class="screen-content" style="padding:var(--sp-4)">
+      <div id="nextStopCard" class="card">
+        <div style="font-size:var(--text-xs);font-weight:700;color:var(--color-primary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--sp-2)">Next stop</div>
+        <div id="nextStopAddr" style="font-size:var(--text-base);font-weight:600;color:var(--color-text)">—</div>
+        <div id="nextStopMeta" style="font-size:var(--text-xs);color:var(--color-text-secondary);margin-top:4px"></div>
+        <a id="gmapsLink" href="#" target="_blank" class="btn btn-secondary btn-sm gap-2 mt-3" style="text-decoration:none;display:inline-flex">
+          <svg class="icon" style="width:14px;height:14px" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+          Open in Google Maps
+        </a>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-route')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck-cab"/></svg>
+        Route
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-map')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Map
+      </button>
+      <button class="nav-item" onclick="navigate('screen-triplog')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#file-text"/></svg>
+        Trip log
+      </button>
+      <button class="nav-item" onclick="navigate('screen-incident')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle-outline"/></svg>
+        Incident
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: TRIP LOG ═══════════════════════ -->
+  <div id="screen-triplog" class="screen">
+    <div class="screen-header">
+      <button class="icon-btn" onclick="navigate('screen-route')" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+      </button>
+      <span class="title">Trip log</span>
+    </div>
+    <div class="screen-content" style="padding:0">
+      <div id="tripLogList">
+        <div style="display:flex;justify-content:center;padding:var(--sp-10)">
+          <span class="spinner" style="width:28px;height:28px;border-width:2.5px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-route')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck-cab"/></svg>
+        Route
+      </button>
+      <button class="nav-item" onclick="navigate('screen-map')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Map
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-triplog')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#file-text"/></svg>
+        Trip log
+      </button>
+      <button class="nav-item" onclick="navigate('screen-incident')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle-outline"/></svg>
+        Incident
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCREEN: INCIDENT REPORT ═══════════════════════ -->
+  <div id="screen-incident" class="screen">
+    <div class="screen-header">
+      <button class="icon-btn" onclick="navigate('screen-route')" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"/></svg>
+      </button>
+      <span class="title">Incident report</span>
+    </div>
+    <div class="screen-content">
+
+      <div id="incidentToast" class="toast toast-error hidden mb-4"></div>
+
+      <!-- Incident type -->
+      <div class="form-group">
+        <label class="form-label">Incident type</label>
+        <div class="incident-grid">
+          <input type="radio" name="incidentType" id="inc-fire" value="fire" class="incident-option" checked>
+          <label class="incident-label" for="inc-fire">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#flame"/></svg>
+            Fire / hazard
+          </label>
+
+          <input type="radio" name="incidentType" id="inc-breakdown" value="breakdown" class="incident-option">
+          <label class="incident-label" for="inc-breakdown">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck-breakdown"/></svg>
+            Truck breakdown
+          </label>
+
+          <input type="radio" name="incidentType" id="inc-road" value="road_blockage" class="incident-option">
+          <label class="incident-label" for="inc-road">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#cloud"/></svg>
+            Road blockage
+          </label>
+
+          <input type="radio" name="incidentType" id="inc-other" value="other" class="incident-option">
+          <label class="incident-label" for="inc-other">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#help-circle"/></svg>
+            Other
+          </label>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <div style="display:flex;gap:var(--sp-2);margin-bottom:var(--sp-2)">
+          <input id="incidentLat" type="text" class="form-input" placeholder="Latitude" readonly style="font-family:monospace">
+          <input id="incidentLng" type="text" class="form-input" placeholder="Longitude" readonly style="font-family:monospace">
+        </div>
+        <button class="btn btn-ghost btn-sm gap-2" onclick="captureIncidentLocation()" type="button">
+          <svg class="icon" style="width:16px;height:16px" aria-hidden="true"><use href="/icons/sprite.svg#crosshair"/></svg>
+          Auto-detect location
+        </button>
+        <div id="incidentGpsStatus" class="form-hint">GPS not yet captured</div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="incidentDesc" class="form-textarea" rows="4" placeholder="Describe the incident clearly…"></textarea>
+      </div>
+
+      <!-- Photo -->
+      <div class="form-group">
+        <label class="form-label">Photo <span style="font-weight:400;color:var(--color-text-tertiary)">(optional)</span></label>
+        <div class="upload-area" onclick="document.getElementById('incidentPhoto').click()">
+          <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#image"/></svg>
+          <p>Tap to add a photo</p>
+          <span>Optional — helps dispatcher assess the situation</span>
+        </div>
+        <input type="file" id="incidentPhoto" accept=".jpg,.jpeg,.png,.webp" style="display:none">
+      </div>
+
+      <button id="incidentBtn" class="btn btn-destructive btn-full" style="font-weight:600" onclick="submitIncident()">
+        Submit incident report
+      </button>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-route')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#truck-cab"/></svg>
+        Route
+      </button>
+      <button class="nav-item" onclick="navigate('screen-map')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+        Map
+      </button>
+      <button class="nav-item" onclick="navigate('screen-triplog')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#file-text"/></svg>
+        Trip log
+      </button>
+      <button class="nav-item active" onclick="navigate('screen-incident')">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#alert-triangle-outline"/></svg>
+        Incident
+      </button>
+    </div>
+  </div>
+
+</div><!-- /.mobile-shell -->
+
+<script>
+  const API = '/api';
+  const token = () => localStorage.getItem('guber_token');
+
+  // ── SVG icon helper — references /icons/sprite.svg ──────────────────────
+  function icon(name, size) {
+    const sz = size ? ` style="width:${size}px;height:${size}px"` : '';
+    return `<svg class="icon"${sz} aria-hidden="true"><use href="/icons/sprite.svg#${name}"/></svg>`;
+  }
+
+  // ── Auth guard ──────────────────────────────────────────────────────────────
+  (function() {
+    const user = JSON.parse(localStorage.getItem('guber_user') || '{}');
+    if (!token() || user.role !== 'driver') {
+      const map = { resident: '../resident/app.html', admin: '../admin/app.html' };
+      window.location.href = map[user.role] || '../login.html';
+    }
+  })();
+
+  function logout() {
+    localStorage.removeItem('guber_token');
+    localStorage.removeItem('guber_user');
+    window.location.href = '../login.html';
+  }
+
+  // ── Navigation ──────────────────────────────────────────────────────────────
+  let current = 'screen-route';
+  function navigate(id) {
+    document.getElementById(current)?.classList.remove('active');
+    current = id;
+    document.getElementById(id)?.classList.add('active');
+    if (id === 'screen-route')  { loadRoute(); }
+    if (id === 'screen-triplog' && !window._tripLoaded) { window._tripLoaded = true; loadTripLog(); }
+    if (id === 'screen-map') {
+      if (!window._mapLoaded) { window._mapLoaded = true; initRouteMap(); }
+      else if (window._routeMap) { setTimeout(() => window._routeMap.invalidateSize(), 200); }
+    }
+  }
+
+  // ── API helper ──────────────────────────────────────────────────────────────
+  async function apiFetch(path, opts = {}) {
+    if (opts.json) { opts.body = JSON.stringify(opts.json); opts.headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) }; delete opts.json; }
+    const { headers: extraHeaders, ...restOpts } = opts;
+    const res = await fetch(API + path, {
+      ...restOpts,
+      headers: { Authorization: `Bearer ${token()}`, ...extraHeaders },
+    });
+    if (res.status === 401) { logout(); }
+    return res;
+  }
+
+  function fmtDate(d) {
+    return d ? new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '—';
+  }
+
+  // ── Stop state (client-side until API endpoint is wired) ────────────────────
+  const completedStops = new Set();
+  let currentRouteStops = [];
+
+  // ── Route loading ───────────────────────────────────────────────────────────
+  async function loadRoute() {
+    const loadEl  = document.getElementById('routeLoading');
+    const contEl  = document.getElementById('routeContent');
+    const metaEl  = document.getElementById('routeMeta');
+    const noRoute = document.getElementById('noRoute');
+
+    try {
+      // Prefer dedicated driver route endpoint; fall back to schedule filter
+      let stops = [];
+      let routeInfo = null;
+
+      const driverRes = await apiFetch('/driver/route');
+      if (driverRes.ok) {
+        const data = await driverRes.json();
+        stops = data.stops || [];
+        routeInfo = data.route || data;
+      } else {
+        // Fallback: today's scheduled route
+        const today = new Date().toISOString().slice(0, 10);
+        const schRes = await apiFetch(`/schedule?date=${today}&status=scheduled`);
+        if (schRes.ok) {
+          const { schedules } = await schRes.json();
+          if (schedules?.length) {
+            routeInfo = schedules[0];
+            // Build placeholder stops from stop_count
+            const n = routeInfo.stop_count || 0;
+            stops = Array.from({ length: n }, (_, i) => ({
+              stop_id: i + 1,
+              sequence: i + 1,
+              address: `Stop ${i + 1}`,
+              status: 'pending',
+            }));
+          }
+        }
+      }
+
+      loadEl.style.display = 'none';
+      contEl.classList.remove('hidden');
+
+      if (!routeInfo && !stops.length) {
+        noRoute.classList.remove('hidden');
+        document.getElementById('stopList').innerHTML = '';
+        return;
+      }
+
+      noRoute.classList.add('hidden');
+      currentRouteStops = stops;
+
+      if (routeInfo) {
+        metaEl.textContent = `${fmtDate(routeInfo.scheduled_date || routeInfo.date)} · ${stops.length} stops`;
+        const statusBadge = document.getElementById('routeStatus');
+        statusBadge.textContent = routeInfo.status || 'Scheduled';
+        const cls = (routeInfo.status === 'completed') ? 'badge-success'
+          : (routeInfo.status === 'cancelled') ? 'badge-danger'
+          : 'badge-pending';
+        statusBadge.className = `badge ${cls}`;
+      }
+
+      renderStops();
+    } catch(e) {
+      loadEl.innerHTML = '<p class="text-sm text-muted" style="padding:var(--sp-4)">Failed to load route. Check connection.</p>';
+    }
+  }
+
+  function renderStops() {
+    const total    = currentRouteStops.length;
+    const doneCount = currentRouteStops.filter(s => {
+      const id = String(s.stop_id || s.id || s.sequence || '');
+      return completedStops.has(id) || s.status === 'completed';
+    }).length;
+    const pct      = total ? Math.round(doneCount / total * 100) : 0;
+
+    document.getElementById('routeProgressBar').style.width = `${pct}%`;
+    document.getElementById('routeProgressCount').textContent = `${doneCount} / ${total}`;
+    document.getElementById('routeProgressPct').textContent = `${pct}%`;
+
+    document.getElementById('stopList').innerHTML = currentRouteStops.map(stop => {
+      const id   = stop.stop_id || stop.id || stop.sequence;
+      const done = completedStops.has(id) || stop.status === 'completed';
+      const addr = stop.address || stop.street_address || stop.location
+                 || (stop.street ? `${stop.street}${stop.city ? ', ' + stop.city : ''}` : `Stop ${stop.stop_order || stop.sequence || id}`);
+      const meta = stop.community || stop.zone || stop.city || stop.parish || '';
+
+      return `<div class="stop-card${done ? ' done' : ''}" id="stop-${id}">
+        <div class="stop-num${done ? ' done' : ''}">${done ? '<svg class="icon" style="width:12px;height:12px" aria-hidden="true"><use href="/icons/sprite.svg#check"/></svg>' : (stop.sequence || id)}</div>
+        <div class="stop-body">
+          <div class="stop-addr">${addr}</div>
+          <div class="stop-meta">${done ? 'Completed' : (meta || 'Pending collection')}</div>
+        </div>
+        <div class="stop-actions">
+          ${!done ? `<button class="btn btn-primary btn-sm" onclick="markDone('${id}')">Done</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function markDone(stopId) {
+    try {
+      const res = await apiFetch(`/driver/stops/${stopId}/complete`, { method: 'POST', json: {} });
+      if (res.ok) {
+        completedStops.add(stopId);
+      } else {
+        // If endpoint not yet available, mark client-side anyway
+        completedStops.add(stopId);
+        console.warn('POST /api/driver/stops/:id/complete returned error; marked client-side.');
+      }
+    } catch {
+      // Offline-tolerant: still mark done
+      completedStops.add(stopId);
+    }
+    renderStops();
+  }
+
+  // ── Trip log ────────────────────────────────────────────────────────────────
+  async function loadTripLog() {
+    const list = document.getElementById('tripLogList');
+    try {
+      const res = await apiFetch('/schedule?status=completed');
+      if (!res.ok) throw new Error();
+      const { schedules } = await res.json();
+      if (!schedules?.length) {
+        list.innerHTML = `<div class="empty-state" style="padding:var(--sp-12)">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="/icons/sprite.svg#file-text"/></svg>
+          <h3>No past trips</h3>
+          <p>Completed routes will appear here.</p>
+        </div>`;
+        return;
+      }
+      list.innerHTML = schedules.map(s => `
+        <div class="trip-entry">
+          <div class="trip-route">${s.route_name || `Route #${s.route_id}`}</div>
+          <div class="trip-meta">
+            <span>${fmtDate(s.scheduled_date)}</span>
+            <span>Truck: ${s.plate_number || '—'}</span>
+            <span>${s.stop_count || 0} stops</span>
+            ${s.total_distance_km ? `<span>${parseFloat(s.total_distance_km).toFixed(1)} km</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    } catch {
+      list.innerHTML = '<p class="text-sm text-muted" style="padding:var(--sp-4)">Network error.</p>';
+    }
+  }
+
+  // ── Incident ────────────────────────────────────────────────────────────────
+  function captureIncidentLocation() {
+    const lat    = document.getElementById('incidentLat');
+    const lng    = document.getElementById('incidentLng');
+    const status = document.getElementById('incidentGpsStatus');
+    status.textContent = 'Detecting…';
+    if (!navigator.geolocation) { status.textContent = 'Geolocation not supported'; return; }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        lat.value = pos.coords.latitude.toFixed(6);
+        lng.value = pos.coords.longitude.toFixed(6);
+        status.textContent = 'Location captured';
+        status.style.color = 'var(--color-primary)';
+      },
+      () => { status.textContent = 'Permission denied'; }
+    );
+  }
+
+  async function submitIncident() {
+    const btn   = document.getElementById('incidentBtn');
+    const toast = document.getElementById('incidentToast');
+    toast.classList.add('hidden');
+
+    const incident_type = document.querySelector('input[name="incidentType"]:checked')?.value;
+    const description   = document.getElementById('incidentDesc').value.trim();
+    const latitude      = parseFloat(document.getElementById('incidentLat').value) || undefined;
+    const longitude     = parseFloat(document.getElementById('incidentLng').value) || undefined;
+
+    if (!description) { showMsg(toast, 'Please describe the incident.', 'error'); return; }
+    if (!latitude || !longitude) { showMsg(toast, 'Please capture your location first.', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await apiFetch('/driver/incident', {
+        method: 'POST',
+        json: { incident_type, description, latitude, longitude },
+      });
+      const data = await res.json();
+      if (!res.ok) { showMsg(toast, data.error || 'Submission failed.', 'error'); return; }
+      showMsg(toast, data.message || 'Incident reported successfully.', 'success');
+      // Reset form
+      document.getElementById('incidentDesc').value = '';
+      document.getElementById('incidentLat').value = '';
+      document.getElementById('incidentLng').value = '';
+      document.getElementById('incidentGpsStatus').textContent = 'GPS not yet captured';
+      document.getElementById('incidentGpsStatus').style.color = '';
+    } catch {
+      showMsg(toast, 'Network error. Report not submitted.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit incident report';
+    }
+  }
+
+  function showMsg(el, msg, type = 'error') {
+    el.className = `toast toast-${type}`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  // ── Route Map ───────────────────────────────────────────────────────────────
+  async function initRouteMap() {
+    const mapEl = document.getElementById('routeMap');
+    if (!mapEl) return;
+
+    // Init Leaflet map centred on Kingston, JA
+    window._routeMap = L.map('routeMap').setView([17.9970, -76.7936], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors', maxZoom: 19
+    }).addTo(window._routeMap);
+
+    try {
+      const res = await apiFetch('/driver/route/map-data');
+      if (!res.ok) return;
+      const { stops, bin_alerts } = await res.json();
+      const bounds = [];
+
+      // Draw stop markers
+      const stopCoords = [];
+      stops.forEach(s => {
+        if (!s.latitude || !s.longitude) return;
+        const done  = s.status === 'completed' || completedStops.has(s.stop_id);
+        const color = done ? '#22c55e' : '#3b82f6';
+        const marker = L.circleMarker([s.latitude, s.longitude], {
+          radius: 9, fillColor: color, color: '#fff', weight: 2, fillOpacity: 0.9
+        }).bindPopup(`<b>Stop ${s.stop_order}</b><br>${s.street||''}<br>${done?'Completed':'Pending'}`);
+        marker.addTo(window._routeMap);
+        bounds.push([s.latitude, s.longitude]);
+        stopCoords.push([s.latitude, s.longitude]);
+      });
+
+      // Draw route polyline
+      if (stopCoords.length > 1) {
+        L.polyline(stopCoords, { color: '#3b82f6', weight: 3, opacity: 0.6 }).addTo(window._routeMap);
+      }
+
+      // Draw bin alert markers
+      bin_alerts.forEach(b => {
+        if (!b.latitude || !b.longitude) return;
+        const isOverflowing = b.predicted_class === 'overflowing';
+        const color = isOverflowing ? '#f97316' : '#ef4444';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.3)"></div>`,
+          iconSize: [14, 14], iconAnchor: [7, 7]
+        });
+        L.marker([b.latitude, b.longitude], { icon })
+          .bindPopup(`<b>${isOverflowing ? 'Overflowing' : 'Full'} bin</b><br>${b.street||''}<br>Fill level: ${b.fill_level||'?'}%`)
+          .addTo(window._routeMap);
+        bounds.push([b.latitude, b.longitude]);
+      });
+
+      if (bounds.length) window._routeMap.fitBounds(bounds, { padding: [30, 30] });
+
+      // Show next pending stop
+      const nextStop = stops.find(s => s.status !== 'completed' && !completedStops.has(s.stop_id));
+      if (nextStop) {
+        document.getElementById('nextStopAddr').textContent = `${nextStop.street||''}, ${nextStop.city||''}`;
+        document.getElementById('nextStopMeta').textContent = `Stop ${nextStop.stop_order} of ${stops.length}`;
+        if (nextStop.latitude && nextStop.longitude) {
+          const gmLink = document.getElementById('gmapsLink');
+          gmLink.href = `https://www.google.com/maps/dir/?api=1&destination=${nextStop.latitude},${nextStop.longitude}&travelmode=driving`;
+          gmLink.style.display = 'inline-flex';
+        }
+      } else {
+        document.getElementById('nextStopAddr').textContent = 'All stops completed';
+      }
+    } catch(e) { console.warn('Map data load failed:', e); }
+
+    // Try to show driver's own location
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        const icon = L.divIcon({
+          className: '',
+          html: '<div style="width:16px;height:16px;border-radius:50%;background:#8b5cf6;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.4)"></div>',
+          iconSize: [16, 16], iconAnchor: [8, 8]
+        });
+        L.marker([lat, lng], { icon }).bindPopup('<b>You are here</b>').addTo(window._routeMap);
+      }, () => {});
+    }
+  }
+
+  // ── GPS update (driver pushes own location to server) ──────────────────────
+  let _gpsWatcher = null;
+
+  function startGPSTracking() {
+    if (!navigator.geolocation) return;
+    _gpsWatcher = navigator.geolocation.watchPosition(
+      pos => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        document.getElementById('gpsStatus').textContent = 'Location sharing active';
+        document.getElementById('gpsStatus').className = 'gps-status ok';
+        document.getElementById('gpsCoords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        // Push to server (fire-and-forget)
+        apiFetch('/driver/truck/location', { method: 'PUT', json: { latitude: lat, longitude: lng } }).catch(() => {});
+      },
+      () => {
+        document.getElementById('gpsStatus').textContent = 'Location permission denied';
+      },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    );
+  }
+
+  function updateTruckGPS() {
+    if (!navigator.geolocation) { alert('Geolocation not available.'); return; }
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        document.getElementById('gpsStatus').textContent = 'Updating…';
+        try {
+          const res = await apiFetch('/driver/truck/location', { method: 'PUT', json: { latitude: lat, longitude: lng } });
+          const d   = await res.json();
+          document.getElementById('gpsStatus').textContent = res.ok ? 'Location updated' : (d.error || 'Update failed');
+          document.getElementById('gpsStatus').className = `gps-status${res.ok ? ' ok' : ''}`;
+          document.getElementById('gpsCoords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        } catch { document.getElementById('gpsStatus').textContent = 'Network error'; }
+      },
+      () => { document.getElementById('gpsStatus').textContent = 'Permission denied'; }
+    );
+  }
+
+  // Boot
+  loadRoute();
+  startGPSTracking();
+</script>
+</body>
+</html>
